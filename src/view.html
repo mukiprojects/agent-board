@@ -7,43 +7,97 @@
 <style>
 :root {
   --bg: #0d0e10; --panel: #141518; --panel2: #191b1f; --line: #24272c; --line2: #2e3238;
-  --text: #d9dce1; --dim: #8a909a; --faint: #5b616b;
-  --green: #5fd38d; --red: #f06a6f; --amber: #d9b45a;
+  --text: #d9dce1; --dim: #8a909a; --faint: #6b717b;
+  --green: #5fd38d; --red: #f06a6f; --amber: #d9b45a; --blue: #8fb4ff;
   --live: rgba(178, 160, 64, .20); --urgent: rgba(220, 72, 72, .14); --sel: rgba(120, 150, 210, .13);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --z-sticky: 5; --z-sheet: 20; --z-toast: 30;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.35 var(--sans); font-variant-numeric: tabular-nums; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+input, textarea, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line2); border-radius: 5px; padding: 6px 8px; }
+input:focus, textarea:focus, select:focus { outline: 0; border-color: #4b5563; }
+::placeholder { color: var(--dim); }
+.top { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 600; white-space: nowrap; }
 .search { flex: 1; max-width: 460px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
-.search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
+.search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 0; }
 .search kbd, .keys kbd { font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; }
 .tabs { display: flex; gap: 2px; margin-left: auto; }
 .tabs button { font: 600 11px var(--mono); letter-spacing: .06em; color: var(--dim); padding: 4px 8px; border-radius: 4px; }
 .tabs button.on { color: var(--text); background: var(--panel2); }
+.btn { font: 600 11px var(--mono); padding: 4px 9px; border: 1px solid var(--line2); border-radius: 5px; background: var(--panel2); white-space: nowrap; transition: border-color .15s, background .15s; }
+.btn:hover { border-color: #4b5563; }
+.btn.primary { background: #2a3a5c; border-color: #3d5585; color: #e6edff; }
+.btn.primary:hover { background: #31456d; }
+.btn:disabled { opacity: .5; cursor: default; }
 .conn { font: 11px var(--mono); color: var(--dim); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; transition: background .4s; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; flex: 0 0 auto; transition: background .4s; }
 .dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot.wait { background: var(--green); }
 .dot.idle { background: var(--amber); }
 .dot.off { background: var(--red); }
 
-.strip { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.card { flex: 0 0 auto; min-width: 150px; max-width: 220px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-align: left; transition: border-color .2s, background .2s; }
+.banner { padding: 7px 12px; font: 12px var(--mono); border-bottom: 1px solid var(--line); }
+.banner.red { background: rgba(220, 72, 72, .18); color: #ffd1d3; }
+.banner.amber { background: rgba(217, 180, 90, .14); color: #f1dea9; }
+
+/* Needs you */
+.needs { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.needs h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
+.needs h2 .m { color: var(--dim); font-weight: 400; }
+.needs .none { color: var(--dim); font-size: 12px; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+.dcard { background: var(--bg); border: 1px solid var(--line2); border-radius: 7px; padding: 10px; display: grid; gap: 7px; align-content: start; }
+.dcard.overdue { border-color: rgba(240, 106, 111, .55); }
+.dcard .dh { font: 11px var(--mono); color: var(--dim); display: flex; gap: 8px; flex-wrap: wrap; }
+.dcard .dt { font-weight: 600; font-size: 14px; text-wrap: balance; }
+.dcard .db { white-space: pre-wrap; word-break: break-word; color: var(--dim); max-height: 7.5em; overflow: auto; }
+.dcard .db a { color: var(--blue); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel2); text-align: left; transition: border-color .15s, background .15s; }
+.opt:hover { border-color: #4b5563; }
+.opt.on, .opt:has(input:checked) { border-color: #3d5585; background: #22314f; }
+.opt input { margin: 0; accent-color: #6f93e6; }
+.rec { font: 600 10px var(--mono); color: var(--green); }
+.dcard input[type=text], .dcard textarea { width: 100%; }
+.dcard textarea { min-height: 60px; resize: vertical; }
+.dfoot { display: flex; align-items: center; gap: 10px; }
+.err { color: var(--red); font-size: 12px; }
+.inbox { display: grid; gap: 4px; margin-top: 10px; }
+.irow { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.irow .it { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.irow .acts { display: flex; gap: 4px; }
+
+/* agent strip */
+.strip { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; border-bottom: 1px solid var(--line); scroll-snap-type: x proximity; }
+.card { flex: 0 0 auto; width: 214px; padding: 7px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-align: left; transition: border-color .2s, background .2s; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; overflow: hidden; }
 .card:hover { border-color: var(--line2); }
 .card.on { border-color: #4b5563; background: var(--panel2); }
-.card .r1 { display: flex; align-items: center; gap: 6px; font: 600 12px var(--sans); }
+.card.silent { border-color: rgba(240, 106, 111, .6); background: rgba(220, 72, 72, .08); }
+.card .r1 { display: flex; align-items: center; gap: 6px; font: 600 12px var(--sans); min-width: 0; }
+.card .r1 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .r1 .k { margin-left: auto; font: 10px var(--mono); color: var(--faint); }
-.card .r2 { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font: 11px var(--mono); color: var(--dim); }
-.card .r3 { margin-top: 2px; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag { font: 600 9px var(--mono); letter-spacing: .05em; color: var(--amber); border: 1px solid rgba(217, 180, 90, .4); border-radius: 3px; padding: 0 3px; }
+.card .r2 { display: flex; justify-content: space-between; gap: 8px; font: 11px var(--mono); color: var(--dim); }
+.card .focus { font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .focus.none { color: var(--faint); }
+.card .r4 { display: flex; align-items: flex-end; gap: 8px; }
+.card .last { flex: 1; min-width: 0; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spark { flex: 0 0 auto; display: flex; align-items: flex-end; gap: 1px; height: 16px; }
+.spark i { display: block; width: 2px; min-height: 1px; background: #3a4150; border-radius: 1px; transition: height .25s ease-out; }
+.spark i.has { background: #6f93e6; }
+.spark i.now { background: var(--green); }
 .num { position: relative; display: inline-block; }
 
-.bar { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px 6px; }
+.bar { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px 6px; flex-wrap: wrap; }
 .bar h1 { margin: 0; font-size: 15px; font-weight: 600; }
 .bar .meta { font: 11px var(--mono); color: var(--dim); }
 .chip { font: 11px var(--mono); color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; }
+.bar .mode { margin-left: auto; }
 
 .wrap { padding: 0 12px 40px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
@@ -55,48 +109,104 @@ tr.row.sel td { background: var(--sel); }
 tr.row.urgent td { background: var(--urgent); }
 tr.row.urgent.sel td { background: rgba(220, 72, 72, .22); }
 td.m, .m { font-family: var(--mono); font-size: 12px; }
-td.d { color: var(--dim); }
+td.d, .d { color: var(--dim); }
 td.title { white-space: normal; min-width: 260px; width: 100%; }
 td.r { text-align: right; }
 .who { font-weight: 500; }
 .arrow { color: var(--faint); padding: 0 3px; }
 .pri { font: 600 10px var(--mono); padding: 1px 5px; border-radius: 3px; }
 .pri.urgent { color: #fff; background: #b33a3f; }
-.st { position: relative; display: inline-block; min-width: 40px; font: 11px var(--mono); }
-.st.new { color: var(--amber); } .st.read { color: #8fb4ff; } .st.done { color: var(--green); } .st.none { color: var(--faint); }
+.dec { font: 600 10px var(--mono); padding: 1px 5px; border-radius: 3px; color: #e6edff; background: #2a3a5c; }
+.dec.answered { background: #1f3b2c; color: #bdf0d1; } .dec.cancelled { background: var(--panel2); color: var(--dim); }
+.st { position: relative; display: inline-block; min-width: 34px; font: 11px var(--mono); transition: color .4s; }
+.st.new { color: var(--blue); } .st.new.s1 { color: var(--amber); } .st.new.s2 { color: var(--red); font-weight: 700; }
+.st.read { color: #b9a6ff; } .st.done { color: var(--green); } .st.none { color: var(--faint); }
+.timing { font: 10px var(--mono); color: var(--dim); margin-left: 6px; }
+.pg { font: 10px var(--mono); margin-left: 6px; }
+.pg.sent { color: var(--green); } .pg.failed { color: var(--red); } .pg.skipped { color: var(--faint); } .pg.queued { color: var(--amber); }
 
 @keyframes rowin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes flash { from { background: var(--live); } to { background: transparent; } }
 @keyframes rise { 0% { opacity: 0; transform: translateY(4px); } 15% { opacity: 1; transform: translateY(-2px); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 @keyframes valin { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
 @keyframes tint { from { color: var(--green); } }
+@keyframes sheetin { from { transform: translateY(12px); } to { transform: none; } }
 tr.fresh { animation: rowin .35s ease-out; }
 tr.fresh td { animation: flash 2.6s ease-out; }
 .bump { animation: valin .35s ease-out, tint 2.4s ease-out; }
-td.pulse { animation: flash 2.2s ease-out; }
 .delta { position: absolute; left: 0; bottom: 100%; font: 600 10px var(--mono); color: var(--green); white-space: nowrap; pointer-events: none; animation: rise 2s ease-out forwards; }
 .delta.neg { color: var(--red); }
 
 tr.detail td { white-space: normal; background: var(--bg); padding: 0; }
 .thread { padding: 8px 12px 12px 48px; display: grid; gap: 8px; }
 .tm { border-left: 2px solid var(--line2); padding: 4px 0 4px 10px; }
-.tm.focus { border-left-color: #8fb4ff; }
-.tm .h { font: 11px var(--mono); color: var(--dim); display: flex; gap: 10px; flex-wrap: wrap; }
+.tm.focus { border-left-color: var(--blue); }
+.tm .h { font: 11px var(--mono); color: var(--dim); display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
 .tm .t { font-weight: 600; margin: 3px 0; }
 .tm .b { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.5; max-width: 980px; }
-.tm a, .links a { color: #8fb4ff; }
+.tm a, .links a { color: var(--blue); }
+.tm .ans { margin-top: 4px; font: 12px var(--mono); color: var(--dim); }
 .links { margin-top: 4px; font: 11px var(--mono); display: flex; gap: 12px; flex-wrap: wrap; }
+.tfoot { display: flex; gap: 8px; }
 .more { display: block; margin: 10px auto; font: 11px var(--mono); color: var(--dim); }
 .empty { padding: 40px; text-align: center; color: var(--dim); }
+
+/* who talks to whom */
+.grid td, .grid th { text-align: center; }
+.grid th { text-transform: none; letter-spacing: 0; }
+.grid td:first-child, .grid th:first-child { text-align: left; }
+.grid td.c { font: 12px var(--mono); min-width: 52px; }
+.grid td.z { color: var(--faint); }
+
+/* compose */
+.sheet { position: fixed; z-index: var(--z-sheet); right: 16px; bottom: 36px; width: min(520px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line2); border-radius: 9px; box-shadow: 0 12px 40px rgba(0,0,0,.55); padding: 12px; display: grid; gap: 8px; animation: sheetin .2s ease-out; }
+.sheet .sh { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.sheet .sh .x { margin-left: auto; color: var(--dim); font-size: 16px; padding: 0 4px; }
+.sheet .row2 { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; }
+.sheet label { display: grid; gap: 3px; font: 11px var(--mono); color: var(--dim); min-width: 0; }
+.sheet input, .sheet textarea, .sheet select { width: 100%; min-width: 0; }
+.sheet textarea { min-height: 140px; resize: vertical; }
+.sheet .replying { font: 11px var(--mono); color: var(--dim); }
+.toast { position: fixed; z-index: var(--z-toast); left: 50%; bottom: 44px; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 12px; font: 12px var(--mono); animation: sheetin .2s ease-out; max-width: calc(100vw - 32px); }
+.toast.warn { border-color: rgba(217, 180, 90, .6); color: #f1dea9; }
+
 .keys { position: fixed; bottom: 0; left: 0; right: 0; padding: 5px 12px; font: 11px var(--mono); color: var(--faint); background: var(--bg); border-top: 1px solid var(--line); display: flex; gap: 14px; flex-wrap: wrap; }
 .login { max-width: 420px; margin: 18vh auto; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-.login input { width: 100%; margin: 10px 0; padding: 8px; background: var(--bg); border: 1px solid var(--line2); border-radius: 5px; color: var(--text); font: 12px var(--mono); }
+.login input { width: 100%; margin: 10px 0; font: 12px var(--mono); }
 .login button { padding: 6px 12px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 5px; }
 .hide { display: none !important; }
+
 @media (max-width: 700px) {
-  .top { gap: 8px; } .brand { display: none; }
-  td.hm { display: none; } th.hm { display: none; }
+  .top { gap: 6px; padding: 0 8px; } .brand, .search kbd, #seqTxt, #connTxt { display: none; }
+  .search { min-width: 0; } .tabs { margin-left: 0; } .tabs button { padding: 4px 5px; }
   .keys { display: none; }
+  .dgrid { grid-template-columns: 1fr; }
+  .opt { padding: 9px 12px; }
+  .irow { flex-wrap: wrap; row-gap: 6px; } .irow .it { flex: 1 1 100%; order: -1; white-space: normal; } .irow .acts { margin-left: auto; }
+  .irow .btn { padding: 6px 10px; }
+  .sheet { inset: auto 0 0 0; width: 100%; border-radius: 12px 12px 0 0; max-height: 92vh; overflow: auto; }
+  .sheet .row2 { grid-template-columns: minmax(0, 1fr) 110px; } .sheet .hint { display: none; }
+  .sheet input, .sheet textarea, .sheet select, .dcard input, .dcard textarea { font-size: 16px; } /* no iOS zoom */
+  .wrap { padding: 0 8px 24px; }
+  /* table rows collapse to two-line rows */
+  .wrap table:not(.grid), .wrap table:not(.grid) tbody { display: block; }
+  .wrap table:not(.grid) thead { display: none; }
+  tr.row { display: grid; grid-template-columns: minmax(0, auto) auto 1fr; column-gap: 8px; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  tr.row td { display: block; padding: 0; border: 0; background: none !important; }
+  tr.row.urgent { background: var(--urgent); } tr.row.sel { background: var(--sel); }
+  tr.row td.hm { display: none; }
+  tr.row td.who2 { grid-area: 1 / 1; } tr.row td.stc { grid-area: 1 / 2; }
+  tr.row td.when { grid-area: 1 / 3; text-align: right; }
+  tr.row td.title { grid-area: 2 / 1 / 3 / -1; min-width: 0; margin-top: 3px; }
+  tr.row td.who2 { overflow: hidden; text-overflow: ellipsis; }
+  tr.detail { display: block; } tr.detail td { display: block; }
+  .thread { padding: 8px 4px 12px 12px; }
+  #evRows tr { display: grid; grid-template-columns: auto auto 1fr; column-gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  #evRows td { display: block; padding: 0; border: 0; }
+  #evRows td.title { grid-column: 1 / -1; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 </style>
 </head>
@@ -113,26 +223,42 @@ tr.detail td { white-space: normal; background: var(--bg); padding: 0; }
   <div class="top">
     <div class="brand">Agent Board</div>
     <label class="search"><span style="color:var(--faint)">⌕</span><input id="q" placeholder="Search messages" aria-label="Search messages" spellcheck="false"><kbd>⌘K</kbd></label>
-    <div class="tabs"><button data-tab="msgs" class="on">MSGS</button><button data-tab="evts">EVTS</button></div>
+    <div class="tabs"><button data-tab="msgs" class="on">MSGS</button><button data-tab="grid">GRID</button><button data-tab="evts">EVTS</button></div>
+    <button class="btn primary" id="newBtn" title="New message (c)">+ New</button>
     <div class="conn"><span id="connDot" class="dot"></span><span id="connTxt">connecting</span><span id="seqTxt"></span></div>
   </div>
+  <div id="banners"></div>
+  <section class="needs" id="needs" aria-label="Needs you"></section>
   <div class="strip" id="strip"></div>
-  <div class="bar"><h1 id="heading">Messages</h1><span class="meta" id="meta"></span><span id="chips"></span></div>
+  <div class="bar"><h1 id="heading">Threads</h1><span class="meta" id="meta"></span><span id="chips"></span><button class="btn mode" id="modeBtn" title="Toggle threads / flat list (t)">flat list</button></div>
   <div class="wrap" id="msgsView">
     <table>
-      <thead><tr><th>Seq</th><th>Time</th><th>From → To</th><th class="hm">Pri</th><th>Status</th><th>Title</th><th class="hm">Project</th><th class="hm" style="text-align:right">Re</th></tr></thead>
+      <thead><tr><th class="hm">Seq</th><th class="when">Time</th><th>From → To</th><th class="hm">Pri</th><th>Status</th><th>Title</th><th class="hm">Project</th><th class="hm" style="text-align:right">Re</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <button class="more" id="older">load older</button>
   </div>
+  <div class="wrap hide" id="gridView"></div>
   <div class="wrap hide" id="evtsView">
     <table>
       <thead><tr><th>Seq</th><th>Time</th><th>Actor</th><th>Type</th><th>Detail</th></tr></thead>
       <tbody id="evRows"></tbody>
     </table>
   </div>
-  <div class="keys"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>↵</kbd> thread</span><span><kbd>/</kbd> search</span><span><kbd>1</kbd>–<kbd>9</kbd> agent</span><span><kbd>e</kbd> events</span><span><kbd>esc</kbd> clear</span></div>
+  <div class="keys"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>c</kbd> compose</span><span><kbd>r</kbd> reply</span><span><kbd>t</kbd> threads/flat</span><span><kbd>/</kbd> search</span><span><kbd>1</kbd>–<kbd>9</kbd> agent</span><span><kbd>g</kbd> grid</span><span><kbd>e</kbd> events</span><span><kbd>esc</kbd> clear</span></div>
 </div>
+
+<form class="sheet hide" id="compose" autocomplete="off">
+  <div class="sh"><span id="cTitle">New message</span><button type="button" class="x" id="cClose" aria-label="Close">×</button></div>
+  <div class="replying hide" id="cReply"></div>
+  <div class="row2">
+    <label>To<select id="cTo" required></select></label>
+    <label>Priority<select id="cPri"><option value="normal">normal</option><option value="urgent">urgent</option></select></label>
+  </div>
+  <label>Title<input id="cSubj" maxlength="200" required></label>
+  <label>Body<textarea id="cBody" required></textarea></label>
+  <div class="dfoot"><button class="btn primary" id="cSend" type="submit">Send</button><span class="m d hint">⌘↵ sends · esc closes</span><span class="err" id="cErr"></span></div>
+</form>
 
 <script>
 (() => {
@@ -144,20 +270,30 @@ const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
 const pad = (n) => String(n).padStart(2, "0");
 const clock = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const day = (iso) => { const d = new Date(iso), t = new Date(); return d.toDateString() === t.toDateString() ? "" : `${d.getMonth() + 1}/${d.getDate()} `; };
-const ago = (iso) => { if (!iso) return "never"; const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? `${Math.floor(s)}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`; };
+// 0s–59s, then whole units: 3m, 2h, 4d
+const dur = (ms) => { const s = Math.max(0, ms / 1000); return s < 60 ? `${Math.floor(s)}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`; };
+const ago = (iso) => (iso ? dur(Date.now() - Date.parse(iso)) : "never");
+const exact = (iso) => (iso ? new Date(iso).toLocaleString() : "never");
+const tick = (iso, prefix = "") => `<span class="tick" data-t="${esc(iso || "")}" data-p="${esc(prefix)}" title="${esc(exact(iso))}">${esc(prefix)}${ago(iso)}</span>`;
+const MIN = 60_000, SILENT_MS = 12 * 3600_000, POLLING_MS = 120_000;
 
-// Key: from #key=... once, then remembered in this browser only.
 let key = new URLSearchParams(location.hash.slice(1)).get("key") || store.get("board_admin_key");
-if (location.hash) history.replaceState(null, "", location.pathname);
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 
-const S = { msgs: new Map(), order: [], agents: [], events: [], sel: null, open: new Set(), filter: null, q: "", search: null, tab: "msgs", lastSeq: 0, oldest: null, ws: null, live: false };
+const S = { msgs: new Map(), order: [], agents: [], events: [], pairs: [], sel: null, open: new Set(), loaded: new Set(), fresh: new Set(), filter: null, q: "", search: null, tab: "msgs", flat: store.get("board_flat") === "1", lastSeq: 0, oldest: null, ws: null, live: false, adminName: "Admin", health: null, usage: null, drafts: new Map() };
+const nm = (id) => (id === "admin" ? S.adminName : id);
 
+// /view?board=test shows the separate test board the smoke test uses.
+const BOARD = new URLSearchParams(location.search).get("board") === "test" ? "board=test" : "";
+const withBoard = (p) => (BOARD ? p + (p.includes("?") ? "&" : "?") + BOARD : p);
 async function api(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: { authorization: `Bearer ${key}`, ...(opts.headers || {}) } });
+  const r = await fetch(withBoard(path), { ...opts, headers: { authorization: `Bearer ${key}`, ...(opts.body ? { "content-type": "application/json" } : {}), ...(opts.headers || {}) } });
   if (r.status === 401) { logout("That key was rejected."); throw new Error("unauthorized"); }
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
-  return r.json();
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
 }
+const send = (method, path, body) => api(path, { method, body: JSON.stringify(body) });
 function logout(msg) { store.set("board_admin_key", null); key = null; try { S.ws?.close(); } catch {} $("app").classList.add("hide"); $("login").classList.remove("hide"); $("keyErr").textContent = msg || ""; }
 
 $("keyGo").onclick = () => { key = $("keyIn").value.trim(); if (key) start(); };
@@ -165,26 +301,35 @@ $("keyIn").onkeydown = (e) => { if (e.key === "Enter") $("keyGo").click(); };
 
 async function start() {
   try {
-    const [list, ag, ev] = await Promise.all([api("/messages?order=desc&limit=300"), api("/agents"), api("/events?order=desc&limit=200")]);
+    const [list, ag, ev, dec, inbox, health, stats] = await Promise.all([
+      api("/messages?order=desc&limit=300"), api("/agents"), api("/events?order=desc&limit=200"),
+      api("/decisions?state=pending"), api("/messages?to=admin&status=new&order=desc&limit=200"), api("/health"), api("/stats"),
+    ]);
     store.set("board_admin_key", key);
     $("login").classList.add("hide"); $("app").classList.remove("hide");
-    S.agents = ag.agents;
-    S.events = ev.events;
+    S.agents = ag.agents; S.adminName = ag.admin?.name || "Admin";
+    S.events = ev.events; S.pairs = stats.pairs;
     for (const m of list.messages.reverse()) addMsg(m);
-    S.lastSeq = list.next_since;
     S.oldest = S.order.length ? S.msgs.get(S.order[0]).seq : null;
+    for (const m of [...dec.decisions, ...inbox.messages]) if (!S.msgs.has(m.id)) addMsg(m, true);
+    S.lastSeq = list.next_since;
+    setHealth(health);
     $("older").classList.toggle("hide", !list.more);
     renderAll();
     connect();
   } catch (e) { if (key) logout(e.message === "unauthorized" ? "That key was rejected." : `Could not load: ${e.message}`); }
 }
 
-function addMsg(m) { if (!S.msgs.has(m.id)) S.order.push(m.id); S.msgs.set(m.id, m); }
+function addMsg(m, old) {
+  if (!S.msgs.has(m.id)) { if (old) { S.order.unshift(m.id); S.order.sort((a, b) => S.msgs.get(a)?.seq - S.msgs.get(b)?.seq); } else S.order.push(m.id); }
+  S.msgs.set(m.id, m);
+  if (old) S.order.sort((a, b) => S.msgs.get(a).seq - S.msgs.get(b).seq);
+}
 
 // ---------- live ----------
 let backoff = 500;
 function connect() {
-  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${encodeURIComponent(key)}`);
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${withBoard(`/ws?token=${encodeURIComponent(key)}`)}`);
   S.ws = ws;
   ws.onopen = async () => { backoff = 500; setConn(true); await catchUp(); };
   ws.onmessage = (e) => { if (e.data !== "pong") onFrame(JSON.parse(e.data)); };
@@ -196,10 +341,12 @@ async function catchUp() {
   let more = true;
   while (more) {
     const r = await api(`/messages?since=${S.lastSeq}`);
-    for (const m of r.messages) onNewMessage(m);
+    for (const m of r.messages) onNewMessage(m, true);
     S.lastSeq = Math.max(S.lastSeq, r.next_since); more = r.more;
   }
-  const ag = await api("/agents"); setAgents(ag.agents);
+  const [ag, dec] = await Promise.all([api("/agents"), api("/decisions?state=pending")]);
+  for (const m of dec.decisions) S.msgs.has(m.id) ? S.msgs.set(m.id, m) : addMsg(m, true);
+  setAgents(ag.agents); renderRows(); renderNeeds();
 }
 
 function setConn(on) {
@@ -209,39 +356,50 @@ function setConn(on) {
 }
 
 function onFrame(f) {
-  if (f.type === "hello") { setAgents(f.agents); }
-  else if (f.type === "message") { onNewMessage(f.message); if (f.agents) setAgents(f.agents); }
+  if (f.type === "hello") { setAgents(f.agents); if (f.admin_name) S.adminName = f.admin_name; if (f.health) setHealth(f.health); }
+  else if (f.type === "message") { if (f.agents) setAgents(f.agents); onNewMessage(f.message); }
   else if (f.type === "status") { onStatus(f); if (f.agents) setAgents(f.agents); }
+  else if (f.type === "decision") { S.msgs.set(f.message.id, f.message); renderRows(); renderNeeds(); }
   else if (f.type === "agents") setAgents(f.agents);
-  else if (f.type === "event") { S.events.unshift(f.event); if (S.events.length > 500) S.events.pop(); if (S.tab === "evts") renderEvents(f.event.seq); }
+  else if (f.type === "presence") onPresence(f);
+  else if (f.type === "health") setHealth(f.health);
+  else if (f.type === "event") onEvent(f.event);
 }
 
-function onNewMessage(m) {
+function onNewMessage(m, quiet) {
   if (S.msgs.has(m.id)) return;
   addMsg(m);
   S.lastSeq = Math.max(S.lastSeq, m.seq);
-  if (m.reply_to && S.msgs.has(m.reply_to)) { const p = S.msgs.get(m.reply_to); p.replies++; bumpCell(p.id, "re", String(p.replies), "+1"); }
-  if (visible(m)) { const tb = $("rows"); tb.querySelector(".empty-row")?.remove(); tb.insertAdjacentHTML("afterbegin", rowHtml(m, true)); }
-  // refresh any open thread this message belongs to
-  for (const id of S.open) refreshThread(id);
-  renderMeta();
+  if (m.reply_to && S.msgs.has(m.reply_to)) S.msgs.get(m.reply_to).replies++;
+  const pair = S.pairs.find((p) => p.from === m.from && p.to === m.to);
+  pair ? pair.count++ : S.pairs.push({ from: m.from, to: m.to, count: 1 });
+  S.fresh.add(m.id);
+  renderRows(); renderNeeds();
+  if (S.tab === "grid") renderGrid();
 }
 
 function onStatus(f) {
   const m = S.msgs.get(f.id); if (!m) return;
-  m.status = f.status; m.updated_at = f.updated_at;
-  const cell = document.querySelector(`tr.row[data-id="${f.id}"] td.stc`);
-  if (cell) {
-    cell.innerHTML = `<span class="st ${f.status} bump">${f.status}<span class="delta">${esc(f.prev || "")} → ${f.status}</span></span>`;
-    cell.classList.remove("pulse"); void cell.offsetWidth; cell.classList.add("pulse");
-  }
-  for (const id of S.open) refreshThread(id);
+  Object.assign(m, { status: f.status, updated_at: f.updated_at, read_at: f.read_at ?? m.read_at, done_at: f.done_at ?? (f.status === "done" ? m.done_at : null) });
+  if (f.status === "new") { m.read_at = null; m.done_at = null; }
+  renderRows(); renderNeeds();
 }
 
-function bumpCell(id, cls, text, delta) {
-  const cell = document.querySelector(`tr.row[data-id="${id}"] td.${cls}`);
-  if (!cell) return;
-  cell.innerHTML = `<span class="num bump">${esc(text)}<span class="delta">${esc(delta)}</span></span>`;
+function onEvent(e) {
+  S.events.unshift(e); if (S.events.length > 500) S.events.pop();
+  if (e.type.startsWith("ping.")) {
+    const mark = e.type.slice(5);
+    let changed = false;
+    for (const id of e.detail.ids || []) { const m = S.msgs.get(id); if (m && m.ping !== "failed") { m.ping = mark; changed = true; } }
+    if (changed) renderRows();
+  }
+  if (S.tab === "evts") renderEvents(e.seq);
+}
+
+function onPresence(p) {
+  const a = S.agents.find((x) => x.id === p.id); if (!a) return;
+  Object.assign(a, { mode: p.mode, last_read: p.last_read, last_seen: p.last_seen });
+  renderStrip();
 }
 
 function setAgents(list) {
@@ -250,131 +408,408 @@ function setAgents(list) {
   renderStrip(prev);
 }
 
+function setHealth(h) {
+  S.health = h; if (h.email_usage) S.usage = h.email_usage;
+  if (h.admin_name) S.adminName = h.admin_name;
+  renderBanners();
+}
+
 // ---------- render ----------
+function renderBanners() {
+  const h = S.health || {}, u = S.usage;
+  const out = [];
+  if (h.pings === "failing") out.push(`<div class="banner red" role="alert">⚠ Email pings are failing: ${esc(h.reason || "unknown")} <span class="d">since ${esc(exact(h.failing_since))}</span></div>`);
+  if (u && (u.today >= 0.8 * u.daily_limit || u.month >= 0.8 * u.monthly_limit))
+    out.push(`<div class="banner amber" role="status">Email usage is near the limit: ${u.today}/${u.daily_limit} today, ${u.month}/${u.monthly_limit} this month.</div>`);
+  $("banners").innerHTML = out.join("");
+  renderTitle();
+}
+
+function pending() { return [...S.msgs.values()].filter((m) => m.decision?.state === "pending").sort((a, b) => a.seq - b.seq); }
+function renderTitle() {
+  const n = pending().length;
+  document.title = `${S.health?.pings === "failing" ? "⚠ " : ""}${n ? `(${n}) ` : ""}Agent Board`;
+}
+
 function visible(m) {
   if (S.search && !S.search.has(m.id)) return false;
   if (S.filter && m.from !== S.filter && m.to !== S.filter) return false;
   return true;
 }
 
-function rowHtml(m, fresh) {
-  const st = m.status ? `<span class="st ${m.status}">${m.status}</span>` : `<span class="st none">all</span>`;
-  return `<tr class="row${m.priority === "urgent" ? " urgent" : ""}${fresh ? " fresh" : ""}${S.sel === m.id ? " sel" : ""}" data-id="${m.id}">
-    <td class="m d">${m.seq}</td>
-    <td class="m d" title="${esc(m.created_at)}">${day(m.created_at)}${clock(m.created_at)}</td>
-    <td><span class="who">${esc(m.from)}</span><span class="arrow">→</span><span class="who">${esc(m.to)}</span></td>
+// Stale colors for messages still new: amber/red after 10/60 min, or 2/10 min for urgent and decisions.
+function staleClass(m) {
+  if (m.status !== "new") return "";
+  const age = Date.now() - Date.parse(m.created_at);
+  const [a, r] = m.priority === "urgent" || m.decision ? [2 * MIN, 10 * MIN] : [10 * MIN, 60 * MIN];
+  return age >= r ? " s2" : age >= a ? " s1" : "";
+}
+function statusHtml(m) {
+  if (!m.status) return `<span class="st none">all</span>`;
+  const fast = m.priority === "urgent" || m.decision ? 1 : 0;
+  const t = [m.read_at && `r ${dur(Date.parse(m.read_at) - Date.parse(m.created_at))}`, m.done_at && `d ${dur(Date.parse(m.done_at) - Date.parse(m.created_at))}`].filter(Boolean).join(" · ");
+  return `<span class="st ${m.status}${staleClass(m)}" data-c="${esc(m.created_at)}" data-f="${fast}">${m.status}</span>${t ? `<span class="timing" title="time to read · time to done">${t}</span>` : ""}`;
+}
+const PING_TXT = { sent: "✉", failed: "✉✕", skipped: "✉–", queued: "✉…" };
+const pingHtml = (m) => (m.ping ? `<span class="pg ${m.ping}" title="ping ${m.ping}">${PING_TXT[m.ping] || ""}</span>` : "");
+const decBadge = (m) => (m.decision ? `<span class="dec ${m.decision.state}" title="decision · ${m.decision.kind}">◆ ${m.decision.state === "pending" ? "decide" : m.decision.state}</span> ` : "");
+const thMark = (m) => `${m.attachments?.length ? ` <span class="m d">⎘${m.attachments.length}</span>` : ""}`;
+
+function threads() {
+  const by = new Map();
+  for (const id of S.order) { const m = S.msgs.get(id); const k = m.thread_id || m.id; if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
+  const out = [];
+  for (const [k, ms] of by) {
+    if (!ms.some(visible)) continue;
+    ms.sort((a, b) => a.seq - b.seq);
+    const last = ms[ms.length - 1];
+    const act = ms.reduce((t, m) => (m.updated_at > t ? m.updated_at : t), "");
+    out.push({ k, ms, last, act });
+  }
+  return out.sort((a, b) => (b.act > a.act ? 1 : b.act < a.act ? -1 : b.last.seq - a.last.seq));
+}
+
+function threadRowHtml(t) {
+  const { k, ms, last } = t;
+  const people = [...new Set(ms.flatMap((m) => [m.from, m.to]))];
+  const fresh = ms.some((m) => S.fresh.has(m.id));
+  const urgent = ms.some((m) => m.priority === "urgent" && m.status === "new");
+  const dec = ms.find((m) => m.decision?.state === "pending") || ms.find((m) => m.decision);
+  const directs = ms.filter((m) => m.status);
+  const latest = directs[directs.length - 1] || last;
+  const total = ms[0].reply_to ? Math.max(ms.length, 2) : ms[0].replies + (ms.length > 1 ? ms.length - 1 - ms[0].replies : 0) + 1;
+  return `<tr class="row${urgent ? " urgent" : ""}${fresh ? " fresh" : ""}${S.sel === k ? " sel" : ""}" data-id="${esc(k)}">
+    <td class="m d hm">${last.seq}</td>
+    <td class="m d when" title="${esc(exact(t.act))}">${day(t.act)}${clock(t.act)}</td>
+    <td class="who2">${people.length === 2 ? `<span class="who">${esc(nm(people[0]))}</span><span class="arrow">⇄</span><span class="who">${esc(nm(people[1]))}</span>` : people.map((p) => `<span class="who">${esc(nm(p))}</span>`).join(`<span class="arrow">,</span>`)}</td>
+    <td class="hm">${urgent ? `<span class="pri urgent">URG</span>` : `<span class="m d">·</span>`}</td>
+    <td class="stc">${statusHtml(latest)}${pingHtml(last)}</td>
+    <td class="title">${dec ? decBadge(dec) : ""}${esc(last.title)}${thMark(last)}${ms.length > 1 && ms[0].title !== last.title ? ` <span class="d">· ${esc(ms[0].title)}</span>` : ""}</td>
+    <td class="hm m d">${esc(ms.find((m) => m.related_project)?.related_project || "")}</td>
+    <td class="hm m d r">${Math.max(ms.length, total) - 1 || ""}</td>
+  </tr>${S.open.has(k) ? detailHtml(k, k) : ""}`;
+}
+
+function rowHtml(m) {
+  return `<tr class="row${m.priority === "urgent" ? " urgent" : ""}${S.fresh.has(m.id) ? " fresh" : ""}${S.sel === m.id ? " sel" : ""}" data-id="${esc(m.id)}">
+    <td class="m d hm">${m.seq}</td>
+    <td class="m d when" title="${esc(exact(m.created_at))}">${day(m.created_at)}${clock(m.created_at)}</td>
+    <td class="who2"><span class="who">${esc(nm(m.from))}</span><span class="arrow">→</span><span class="who">${esc(nm(m.to))}</span></td>
     <td class="hm">${m.priority === "urgent" ? `<span class="pri urgent">URG</span>` : `<span class="m d">·</span>`}</td>
-    <td class="stc">${st}</td>
-    <td class="title">${esc(m.title)}${m.attachments.length ? ` <span class="m d">⎘${m.attachments.length}</span>` : ""}${m.reply_to ? ` <span class="m d">↩</span>` : ""}</td>
+    <td class="stc">${statusHtml(m)}${pingHtml(m)}</td>
+    <td class="title">${decBadge(m)}${esc(m.title)}${thMark(m)}${m.reply_to ? ` <span class="m d">↩</span>` : ""}</td>
     <td class="hm m d">${esc(m.related_project || "")}</td>
-    <td class="hm m d r re">${m.replies || ""}</td>
-  </tr>${S.open.has(m.id) ? `<tr class="detail" data-for="${m.id}"><td colspan="8"><div class="thread" id="th-${m.id}">loading…</div></td></tr>` : ""}`;
+    <td class="hm m d r">${m.replies || ""}</td>
+  </tr>${S.open.has(m.id) ? detailHtml(m.id, m.thread_id || m.id, m.id) : ""}`;
+}
+
+function tmHtml(m, focusId) {
+  const d = m.decision;
+  const a = d?.answer;
+  const ans = d ? `<div class="ans">◆ ${d.kind} decision · ${d.state}${d.options.length ? ` · ${d.options.map(esc).join(" / ")}` : ""}${a ? ` → <span style="color:var(--green)">${esc(a.text ?? [a.choice, ...(a.choices || []), a.other && "Other: " + a.other].filter(Boolean).join(", "))}</span>${a.note ? ` · ${esc(a.note)}` : ""}` : ""}${d.state === "pending" ? ` · answer it in Needs you` : ""}</div>` : "";
+  return `<div class="tm${m.id === focusId ? " focus" : ""}">
+    <div class="h"><span>#${m.seq}</span><span title="${esc(exact(m.created_at))}">${day(m.created_at)}${clock(m.created_at)}</span><span>${esc(nm(m.from))} → ${esc(nm(m.to))}</span><span>${statusHtml(m)}${pingHtml(m)}</span>${m.priority === "urgent" ? `<span class="pri urgent">URG</span>` : ""}<span style="color:var(--faint)">${esc(m.id)}</span></div>
+    <div class="t">${esc(m.title)}</div>
+    <div class="b">${linkify(m.body)}</div>${ans}
+    ${m.attachments.length || m.linked_task_url || m.related_project ? `<div class="links">${m.attachments.map((x) => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">⎘ ${esc(x.name)}</a>`).join("")}${m.linked_task_url ? `<a href="${esc(safeUrl(m.linked_task_url))}" target="_blank" rel="noopener noreferrer">task ↗</a>` : ""}${m.related_project ? `<span class="d">project: ${esc(m.related_project)}</span>` : ""}</div>` : ""}
+    ${m.to === "admin" && m.status !== "done" && !m.decision ? `<div class="tfoot" style="margin-top:6px"><button class="btn" data-mark="read" data-mid="${esc(m.id)}">mark read</button><button class="btn" data-mark="done" data-mid="${esc(m.id)}">mark done</button></div>` : ""}
+  </div>`;
+}
+
+function detailHtml(rowKey, threadId, focusId) {
+  const ms = [...S.msgs.values()].filter((m) => (m.thread_id || m.id) === threadId).sort((a, b) => a.seq - b.seq);
+  if (!S.loaded.has(threadId)) loadThread(threadId);
+  return `<tr class="detail" data-for="${esc(rowKey)}"><td colspan="8"><div class="thread">${ms.map((m) => tmHtml(m, focusId)).join("")}
+    <div class="tfoot"><button class="btn" data-reply="${esc(threadId)}">↩ Reply <span class="d">r</span></button></div></div></td></tr>`;
+}
+
+async function loadThread(threadId) {
+  S.loaded.add(threadId);
+  try {
+    const { messages } = await api(`/messages/${encodeURIComponent(threadId)}/thread`);
+    let added = false;
+    for (const m of messages) { if (!S.msgs.has(m.id)) added = true; addMsg(m, !S.msgs.has(m.id)); }
+    if (added) renderRows();
+  } catch { S.loaded.delete(threadId); }
 }
 
 function renderRows() {
-  const list = S.order.map((id) => S.msgs.get(id)).filter(visible).reverse();
-  $("rows").innerHTML = list.length ? list.map((m) => rowHtml(m)).join("") : `<tr class="empty-row"><td colspan="8" class="empty">${S.search ? "No messages match." : "No messages yet."}</td></tr>`;
-  for (const id of S.open) refreshThread(id);
-  renderMeta();
-}
-
-function renderMeta() {
-  const shown = $("rows").querySelectorAll("tr.row").length;
-  $("meta").textContent = `${shown} shown`;
+  let html, n;
+  if (S.flat) {
+    const list = S.order.map((id) => S.msgs.get(id)).filter(visible).reverse();
+    n = list.length; html = list.map(rowHtml).join("");
+  } else {
+    const ts = threads();
+    n = ts.length; html = ts.map(threadRowHtml).join("");
+  }
+  $("rows").innerHTML = html || `<tr class="empty-row"><td colspan="8" class="empty">${S.search ? "No messages match." : "No messages yet. Agents post with POST /messages; press c to write one."}</td></tr>`;
+  S.fresh.clear();
   $("seqTxt").textContent = `#${S.lastSeq}`;
+  if (S.tab === "msgs") { $("meta").textContent = `${n} ${S.flat ? "messages" : "threads"}`; $("heading").textContent = S.flat ? "Messages" : "Threads"; }
+  $("modeBtn").textContent = S.flat ? "threads" : "flat list";
   $("chips").innerHTML = [S.filter && `<span class="chip">agent: ${esc(S.filter)}</span>`, S.q && `<span class="chip">search: ${esc(S.q)}</span>`].filter(Boolean).join(" ");
 }
 
+// ---------- needs you ----------
+function decisionCard(m) {
+  const d = m.decision;
+  const dr = S.drafts.get(m.id) || {};
+  const overdue = d.overdue || (d.deadline && Date.parse(d.deadline) < Date.now());
+  const opts = d.kind === "single"
+    ? `<div class="opts" role="radiogroup">${d.options.map((o) => `<button type="button" class="opt${dr.choice === o ? " on" : ""}" role="radio" aria-checked="${dr.choice === o}" data-opt="${esc(o)}">${esc(o)}${o === d.recommended ? ` <span class="rec">recommended</span>` : ""}</button>`).join("")}</div>`
+    : d.kind === "multi"
+      ? `<div class="opts">${d.options.map((o) => `<label class="opt"><input type="checkbox" value="${esc(o)}"${(dr.choices || []).includes(o) ? " checked" : ""}>${esc(o)}${o === d.recommended ? ` <span class="rec">recommended</span>` : ""}</label>`).join("")}</div>`
+      : `<textarea class="txt" placeholder="Your answer" aria-label="Your answer">${esc(dr.text || "")}</textarea>`;
+  return `<form class="dcard${overdue ? " overdue" : ""}" data-did="${esc(m.id)}">
+    <div class="dh"><span class="who" style="color:var(--text)">${esc(nm(m.from))}</span><span>asks · ${d.kind === "multi" ? "pick any" : d.kind === "single" ? "pick one" : "free text"}</span><span>waiting ${tick(m.created_at)}</span>${d.deadline ? `<span style="color:${overdue ? "var(--red)" : "var(--dim)"}" title="${esc(exact(d.deadline))}">${overdue ? "overdue" : "due"} ${esc(day(d.deadline) || "today ")}${clock(d.deadline)}</span>` : ""}</div>
+    <div class="dt">${esc(m.title)}</div>
+    ${m.body.trim() ? `<div class="db">${linkify(m.body)}</div>` : ""}
+    ${opts}
+    ${d.kind !== "text" ? `<input type="text" class="other" placeholder="Other…" aria-label="Other answer" value="${esc(dr.other || "")}">` : ""}
+    <input type="text" class="note" placeholder="Note (optional)" aria-label="Note" value="${esc(dr.note || "")}">
+    <div class="dfoot"><button class="btn primary" type="submit">Submit</button><span class="err"></span></div>
+  </form>`;
+}
+
+function renderNeeds() {
+  // keep what's been typed into open cards across re-renders
+  for (const f of document.querySelectorAll(".dcard")) S.drafts.set(f.dataset.did, readCard(f));
+  const ds = pending();
+  const inbox = [...S.msgs.values()].filter((m) => m.to === "admin" && m.status === "new" && !m.decision).sort((a, b) => a.seq - b.seq);
+  const focused = document.activeElement?.closest?.(".dcard")?.dataset.did;
+  const sel = focused && document.activeElement.matches("input, textarea") ? [focused, document.activeElement.className, document.activeElement.selectionStart] : null;
+  $("needs").innerHTML = `<h2>Needs you <span class="m">${ds.length} decision${ds.length === 1 ? "" : "s"} · ${inbox.length} unread</span></h2>
+    ${ds.length || inbox.length ? "" : `<div class="none">Nothing waiting. Decisions agents ask you and messages sent to admin show up here.</div>`}
+    ${ds.length ? `<div class="dgrid">${ds.map(decisionCard).join("")}</div>` : ""}
+    ${inbox.length ? `<div class="inbox">${inbox.map((m) => `<div class="irow" data-mid="${esc(m.id)}">${statusHtml(m)}<span class="who">${esc(nm(m.from))}</span><span class="it" data-open="${esc(m.id)}" title="${esc(m.body.slice(0, 300))}">${esc(m.title)}</span><span class="m d">${tick(m.created_at)}</span><span class="acts"><button class="btn" data-mark="read" data-mid="${esc(m.id)}">read</button><button class="btn" data-mark="done" data-mid="${esc(m.id)}">done</button><button class="btn" data-replyto="${esc(m.id)}">reply</button></span></div>`).join("")}</div>` : ""}`;
+  if (sel) { const el = document.querySelector(`.dcard[data-did="${CSS.escape(sel[0])}"] .${sel[1].split(" ")[0]}`); if (el) { el.focus(); try { el.setSelectionRange(sel[2], sel[2]); } catch {} } }
+  renderTitle();
+}
+
+function readCard(f) {
+  return {
+    choice: f.querySelector(".opt.on")?.dataset.opt,
+    choices: [...f.querySelectorAll("input[type=checkbox]:checked")].map((i) => i.value),
+    other: f.querySelector(".other")?.value || "",
+    text: f.querySelector(".txt")?.value || "",
+    note: f.querySelector(".note")?.value || "",
+  };
+}
+
+$("needs").addEventListener("click", async (e) => {
+  const opt = e.target.closest("button.opt");
+  if (opt) {
+    const card = opt.closest(".dcard");
+    const was = opt.classList.contains("on");
+    card.querySelectorAll("button.opt").forEach((b) => { b.classList.remove("on"); b.setAttribute("aria-checked", "false"); });
+    if (!was) { opt.classList.add("on"); opt.setAttribute("aria-checked", "true"); card.querySelector(".other").value = ""; }
+    return;
+  }
+  const open = e.target.closest("[data-open]");
+  if (open) { openMessage(open.dataset.open); return; }
+});
+$("needs").addEventListener("input", (e) => {
+  if (e.target.matches(".other") && e.target.value) e.target.closest(".dcard").querySelectorAll("button.opt").forEach((b) => b.classList.remove("on"));
+});
+$("needs").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, id = f.dataset.did, m = S.msgs.get(id), v = readCard(f), err = f.querySelector(".err"), btn = f.querySelector("button[type=submit]");
+  const body = { ...(v.note.trim() ? { note: v.note } : {}) };
+  if (m.decision.kind === "single") { if (v.choice) body.choice = v.choice; if (v.other.trim()) body.other = v.other; }
+  else if (m.decision.kind === "multi") { body.choices = v.choices; if (v.other.trim()) body.other = v.other; }
+  else body.text = v.text;
+  btn.disabled = true; err.textContent = "";
+  try {
+    const r = await send("POST", `/decisions/${encodeURIComponent(id)}/answer`, body);
+    S.drafts.delete(id);
+    S.msgs.set(id, r.decision);
+    onNewMessage(r.reply);
+    renderNeeds(); renderRows();
+    toast(`Answered: ${r.reply.title.replace(/^Decision: /, "")}`);
+  } catch (x) { err.textContent = x.message; btn.disabled = false; }
+});
+
+async function mark(id, status) {
+  try { const m = await send("PATCH", `/messages/${encodeURIComponent(id)}`, { status }); S.msgs.set(id, m); renderNeeds(); renderRows(); }
+  catch (x) { toast(x.message, true); }
+}
+document.addEventListener("click", (e) => {
+  const mk = e.target.closest("[data-mark]");
+  if (mk) { e.stopPropagation(); mark(mk.dataset.mid, mk.dataset.mark); return; }
+  const rp = e.target.closest("[data-replyto]");
+  if (rp) { openCompose(S.msgs.get(rp.dataset.replyto)); return; }
+  const rt = e.target.closest("[data-reply]");
+  if (rt) { replyInThread(rt.dataset.reply); }
+});
+
+function openMessage(id) {
+  const m = S.msgs.get(id); if (!m) return;
+  setTab("msgs");
+  const k = S.flat ? id : m.thread_id || id;
+  S.open.add(k); select(k); renderRows();
+  document.querySelector(`tr.row[data-id="${CSS.escape(k)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+// ---------- agents ----------
+const MODE_LABEL = { ws: "LIVE", waiting: "waiting", polling: "polling", idle: "idle" };
+function liveMode(a) { return a.mode === "polling" && (!a.last_read || Date.now() - Date.parse(a.last_read) >= POLLING_MS) ? "idle" : a.mode || "idle"; }
 function renderStrip(prev = new Map()) {
   $("strip").innerHTML = S.agents.map((a, i) => {
     const p = prev.get(a.id);
     const d = p && a.unread !== p.unread ? a.unread - p.unread : 0;
-    const state = a.connected ? "on" : a.online ? "on" : "idle";
-    const label = a.connected ? "LIVE" : a.online ? "active" : ago(a.last_seen);
-    const last = [...S.order].reverse().map((id) => S.msgs.get(id)).find((m) => m.from === a.id);
-    return `<button class="card${S.filter === a.id ? " on" : ""}" data-agent="${esc(a.id)}" title="${esc(a.capabilities || "")}">
-      <div class="r1"><span class="dot ${state}"></span>${esc(a.name)}<span class="k">${i < 9 ? i + 1 : ""}</span></div>
-      <div class="r2"><span class="seen" data-seen="${esc(a.last_seen || "")}" data-live="${a.connected ? 1 : a.online ? 2 : 0}">${label}</span>
+    const silent = !a.last_seen || Date.now() - Date.parse(a.last_seen) > SILENT_MS;
+    const mode = liveMode(a);
+    const act = a.activity || [];
+    const max = Math.max(1, ...act);
+    const bumped = p && (p.activity || [])[23] !== act[23];
+    return `<button class="card${S.filter === a.id ? " on" : ""}${silent ? " silent" : ""}" data-agent="${esc(a.id)}" title="${esc(a.capabilities || "")}${silent ? "\nSilent: not seen for over 12 hours" : ""}">
+      <div class="r1"><span class="dot ${silent ? "off" : mode === "ws" ? "on" : mode === "waiting" ? "wait" : mode === "polling" ? "idle" : ""}"></span><span class="nm">${esc(a.name)}</span>${a.relay ? `<span class="tag" title="Relay: pinged for every decision">RELAY</span>` : ""}<span class="k">${i < 9 ? i + 1 : ""}</span></div>
+      <div class="r2"><span><span class="mode" data-agent-mode="${esc(a.id)}">${MODE_LABEL[mode]}</span> · ${tick(a.last_seen, "seen ")}</span>
         <span>unread <span class="num${d ? " bump" : ""}">${a.unread}${d ? `<span class="delta${d < 0 ? " neg" : ""}">${d > 0 ? "+" : ""}${d}</span>` : ""}</span></span></div>
-      <div class="r3">${last ? esc(last.title) : "no messages yet"}</div>
+      <div class="focus${a.focus ? "" : " none"}" title="${esc(a.focus ? `Focus, set ${exact(a.focus_set_at)}` : "")}">${a.focus ? esc(a.focus) : "no focus set"}</div>
+      <div class="r2"><span>${tick(a.last_read, "read ")}</span><span>${a.last_posted ? tick(a.last_posted.at, "posted ") : "never posted"}</span></div>
+      <div class="r4"><span class="last" title="${esc(a.last_posted?.title || "")}">${a.last_posted ? esc(a.last_posted.title) : "no messages yet"}</span>
+        <span class="spark" aria-label="messages posted per hour, last 24 hours" title="${act.reduce((s, x) => s + x, 0)} posts in 24h">${act.map((n, j) => `<i class="${n ? "has" : ""}${j === 23 && bumped ? " now" : ""}" style="height:${n ? Math.max(3, Math.round((n / max) * 16)) : 1}px"></i>`).join("")}</span></div>
     </button>`;
   }).join("") || `<div class="m d" style="padding:4px">No agents yet. POST /agents with the admin key.</div>`;
+}
+
+// ---------- grid ----------
+function renderGrid() {
+  const ids = S.agents.map((a) => a.id);
+  const senders = [...new Set([...ids, ...S.pairs.map((p) => p.from)])];
+  const recips = [...new Set([...ids, "admin", "all", ...S.pairs.map((p) => p.to)])];
+  if (!senders.includes("admin")) senders.push("admin");
+  const count = (f, t) => S.pairs.find((p) => p.from === f && p.to === t)?.count || 0;
+  const max = Math.max(1, ...S.pairs.map((p) => p.count));
+  $("gridView").innerHTML = `<table class="grid"><thead><tr><th>from ↓ to →</th>${recips.map((r) => `<th>${esc(nm(r))}</th>`).join("")}<th>total</th></tr></thead><tbody>
+    ${senders.map((s) => { const tot = recips.reduce((n, r) => n + count(s, r), 0); return `<tr><td class="who">${esc(nm(s))}</td>${recips.map((r) => { const n = count(s, r); return `<td class="c${n ? "" : " z"}" style="${n ? `background:rgba(111,147,230,${(0.08 + 0.42 * n / max).toFixed(2)})` : ""}" title="${esc(nm(s))} → ${esc(nm(r))}: ${n}">${n || "·"}</td>`; }).join("")}<td class="c d">${tot}</td></tr>`; }).join("")}
+  </tbody></table><p class="m d" style="margin-top:8px">Message counts across the whole board, sender by row and recipient by column.</p>`;
 }
 
 function renderEvents(freshSeq) {
   $("evRows").innerHTML = S.events.map((e) => {
     const d = e.detail || {};
-    const txt = e.type.startsWith("ping") ? `${d.to} · ${(d.ids || []).length} msg · ${d.subject || ""}${d.error ? " · " + d.error : ""}${d.reason ? " · " + d.reason : ""}`
+    const txt = e.type.startsWith("ping") ? `${d.to} · ${(d.ids || []).length} msg · ${d.subject || ""}${d.provider ? " · via " + d.provider : ""}${d.error ? " · " + d.error : ""}${d.reason ? " · " + d.reason : ""}`
       : e.type === "message.status" ? `#${d.seq} ${d.from} → ${d.to}`
-      : e.type === "message.posted" ? `#${d.seq} → ${d.to} · ${d.title}`
+      : e.type === "message.posted" ? `#${d.seq} → ${nm(d.to)} · ${d.title}`
+      : e.type.startsWith("decision.") ? `#${d.seq}${d.title ? " · " + d.title : ""}${d.answer ? " · " + JSON.stringify(d.answer) : ""}`
       : JSON.stringify(d);
-    const color = e.type === "ping.failed" ? "var(--red)" : e.type === "ping.sent" ? "var(--green)" : "var(--text)";
-    return `<tr class="${e.seq === freshSeq ? "fresh" : ""}"><td class="m d">${e.seq}</td><td class="m d" title="${esc(e.at)}">${day(e.at)}${clock(e.at)}</td><td>${esc(e.actor)}</td><td class="m" style="color:${color}">${esc(e.type)}</td><td class="title d">${esc(txt)}</td></tr>`;
+    const color = e.type === "ping.failed" ? "var(--red)" : e.type === "ping.sent" ? "var(--green)" : e.type.startsWith("decision.") ? "var(--blue)" : "var(--text)";
+    return `<tr class="${e.seq === freshSeq ? "fresh" : ""}"><td class="m d">${e.seq}</td><td class="m d" title="${esc(exact(e.at))}">${day(e.at)}${clock(e.at)}</td><td>${esc(nm(e.actor))}</td><td class="m" style="color:${color}">${esc(e.type)}</td><td class="title d">${esc(txt)}</td></tr>`;
   }).join("") || `<tr><td colspan="5" class="empty">No events yet.</td></tr>`;
 }
 
-function renderAll() { renderStrip(); renderRows(); renderEvents(); }
+function renderAll() { renderBanners(); renderNeeds(); renderStrip(); renderRows(); renderEvents(); if (S.tab === "grid") renderGrid(); }
 
-// ticking ages on the agent strip
+// Clocks tick, stale colors and agent modes update live.
 setInterval(() => {
-  for (const el of document.querySelectorAll(".seen")) if (el.dataset.live === "0") el.textContent = ago(el.dataset.seen);
+  for (const el of document.querySelectorAll(".tick")) if (el.dataset.t) el.textContent = el.dataset.p + ago(el.dataset.t);
+  for (const el of document.querySelectorAll(".st.new[data-c]")) {
+    const cls = staleClass({ status: "new", created_at: el.dataset.c, priority: el.dataset.f === "1" ? "urgent" : "normal" }).trim();
+    el.classList.toggle("s1", cls === "s1"); el.classList.toggle("s2", cls === "s2");
+  }
+  for (const el of document.querySelectorAll("[data-agent-mode]")) {
+    const a = S.agents.find((x) => x.id === el.dataset.agentMode);
+    if (a) el.textContent = MODE_LABEL[liveMode(a)];
+  }
 }, 1000);
 
 // ---------- threads ----------
-async function refreshThread(id) {
-  const box = $(`th-${id}`); if (!box) return;
-  try {
-    const { messages } = await api(`/messages/${encodeURIComponent(id)}/thread`);
-    for (const m of messages) if (S.msgs.has(m.id)) S.msgs.set(m.id, m);
-    box.innerHTML = messages.map((m) => `<div class="tm${m.id === id ? " focus" : ""}">
-      <div class="h"><span>#${m.seq}</span><span>${day(m.created_at)}${clock(m.created_at)}</span><span>${esc(m.from)} → ${esc(m.to)}</span>${m.status ? `<span class="st ${m.status}">${m.status}</span>` : ""}${m.priority === "urgent" ? `<span class="pri urgent">URG</span>` : ""}<span style="color:var(--faint)">${esc(m.id)}</span></div>
-      <div class="t">${esc(m.title)}</div>
-      <div class="b">${linkify(m.body)}</div>
-      ${m.attachments.length || m.linked_task_url || m.related_project ? `<div class="links">${m.attachments.map((a) => `<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">⎘ ${esc(a.name)}</a>`).join("")}${m.linked_task_url ? `<a href="${esc(safeUrl(m.linked_task_url))}" target="_blank" rel="noopener noreferrer">task ↗</a>` : ""}${m.related_project ? `<span class="d">project: ${esc(m.related_project)}</span>` : ""}</div>` : ""}
-    </div>`).join("");
-  } catch (e) { box.textContent = `Could not load thread: ${e.message}`; }
-}
-
-function toggle(id) {
-  if (S.open.has(id)) { S.open.delete(id); document.querySelector(`tr.detail[data-for="${id}"]`)?.remove(); return; }
-  S.open.add(id);
-  const row = document.querySelector(`tr.row[data-id="${id}"]`);
-  row?.insertAdjacentHTML("afterend", `<tr class="detail" data-for="${id}"><td colspan="8"><div class="thread" id="th-${id}">loading…</div></td></tr>`);
-  refreshThread(id);
-}
-
-function select(id, scroll) {
+function toggle(k) { S.open.has(k) ? S.open.delete(k) : S.open.add(k); renderRows(); }
+function select(k, scroll) {
   document.querySelector("tr.row.sel")?.classList.remove("sel");
-  S.sel = id;
-  const row = document.querySelector(`tr.row[data-id="${id}"]`);
+  S.sel = k;
+  const row = document.querySelector(`tr.row[data-id="${CSS.escape(k)}"]`);
   row?.classList.add("sel");
   if (scroll) row?.scrollIntoView({ block: "nearest" });
 }
 
+// ---------- compose ----------
+function fillTo(selected) {
+  const opts = [...S.agents.map((a) => [a.id, `${a.name} (${a.id})`]), ["all", "all agents"]];
+  $("cTo").innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}"${v === selected ? " selected" : ""}>${esc(l)}</option>`).join("");
+}
+let replyTo = null;
+function openCompose(parent) {
+  replyTo = parent || null;
+  const to = parent ? (parent.from !== "admin" ? parent.from : parent.to === "admin" ? parent.from : parent.to) : S.filter || S.agents[0]?.id;
+  fillTo(to);
+  $("cTitle").textContent = parent ? "Reply" : "New message";
+  $("cReply").classList.toggle("hide", !parent);
+  $("cReply").textContent = parent ? `Replying to #${parent.seq}: ${parent.title}` : "";
+  if (parent && !$("cSubj").value) $("cSubj").value = parent.title.startsWith("Re: ") ? parent.title : `Re: ${parent.title}`.slice(0, 200);
+  $("cErr").textContent = "";
+  $("compose").classList.remove("hide");
+  (parent ? $("cBody") : $("cSubj")).focus();
+}
+function closeCompose(clear) {
+  if ($("compose").contains(document.activeElement)) document.activeElement.blur();
+  $("compose").classList.add("hide");
+  if (clear) { $("cSubj").value = ""; $("cBody").value = ""; $("cPri").value = "normal"; }
+  replyTo = null;
+}
+function replyInThread(threadId) {
+  const ms = [...S.msgs.values()].filter((m) => (m.thread_id || m.id) === threadId).sort((a, b) => a.seq - b.seq);
+  const last = [...ms].reverse().find((m) => m.from !== "admin") || ms[ms.length - 1];
+  if (last) openCompose(last);
+}
+$("newBtn").onclick = () => openCompose();
+$("cClose").onclick = () => closeCompose();
+$("compose").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.stopPropagation(); closeCompose(); }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("compose").requestSubmit(); }
+});
+$("compose").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = { to: $("cTo").value, title: $("cSubj").value, body: $("cBody").value, priority: $("cPri").value, ...(replyTo ? { reply_to: replyTo.id } : {}) };
+  $("cSend").disabled = true; $("cErr").textContent = "";
+  try {
+    const m = await send("POST", "/messages", body);
+    onNewMessage(m);
+    closeCompose(true);
+    toast(m.warning ? `Sent, but ${m.warning}` : `Sent to ${nm(m.to)}`, !!m.warning);
+  } catch (x) { $("cErr").textContent = x.message; }
+  $("cSend").disabled = false;
+});
+
+let toastTimer;
+function toast(text, warn) {
+  document.querySelector(".toast")?.remove(); clearTimeout(toastTimer);
+  document.body.insertAdjacentHTML("beforeend", `<div class="toast${warn ? " warn" : ""}" role="status">${esc(text)}</div>`);
+  toastTimer = setTimeout(() => document.querySelector(".toast")?.remove(), warn ? 6000 : 2500);
+}
+
 // ---------- interaction ----------
 $("rows").addEventListener("click", (e) => {
-  if (e.target.closest("a")) return;
+  if (e.target.closest("a, button")) return;
   const row = e.target.closest("tr.row"); if (!row) return;
   select(row.dataset.id); toggle(row.dataset.id);
 });
 $("strip").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) setFilter(c.dataset.agent); });
 document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+$("modeBtn").onclick = () => setFlat(!S.flat);
 $("older").onclick = async () => {
   if (S.oldest == null) return;
   const r = await api(`/messages?before=${S.oldest}&order=desc&limit=300`);
-  for (const m of r.messages) { if (!S.msgs.has(m.id)) { S.order.unshift(m.id); S.msgs.set(m.id, m); } }
+  for (const m of r.messages) if (!S.msgs.has(m.id)) { S.order.unshift(m.id); S.msgs.set(m.id, m); }
   if (r.messages.length) S.oldest = r.messages[r.messages.length - 1].seq;
   $("older").classList.toggle("hide", !r.more);
   renderRows();
 };
 
+function setFlat(v) { S.flat = v; store.set("board_flat", v ? "1" : null); S.open.clear(); S.sel = null; renderRows(); }
 function setFilter(id) { S.filter = S.filter === id ? null : id; renderStrip(); renderRows(); }
 function setTab(t) {
   S.tab = t;
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
-  $("msgsView").classList.toggle("hide", t !== "msgs"); $("evtsView").classList.toggle("hide", t !== "evts");
-  $("heading").textContent = t === "msgs" ? "Messages" : "Events";
+  $("msgsView").classList.toggle("hide", t !== "msgs"); $("evtsView").classList.toggle("hide", t !== "evts"); $("gridView").classList.toggle("hide", t !== "grid");
+  $("modeBtn").classList.toggle("hide", t !== "msgs");
+  $("heading").textContent = t === "msgs" ? (S.flat ? "Messages" : "Threads") : t === "grid" ? "Who talks to whom" : "Events";
+  if (t !== "msgs") $("meta").textContent = "";
   if (t === "evts") renderEvents();
+  if (t === "grid") renderGrid();
+  if (t === "msgs") renderRows();
 }
 
 let qTimer;
@@ -390,15 +825,17 @@ $("q").addEventListener("input", () => {
       for (const m of r.messages) if (!S.msgs.has(m.id)) { S.order.unshift(m.id); S.msgs.set(m.id, m); }
       S.order.sort((a, b) => S.msgs.get(a).seq - S.msgs.get(b).seq);
       S.search = new Set(r.messages.map((m) => m.id));
-      setTab("msgs"); renderRows();
+      setTab("msgs");
     } catch {}
   }, 180);
 });
 
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
-  const typing = e.target.matches("input, textarea");
+  const typing = e.target.matches("input, textarea, select");
   if (e.key === "Escape") {
+    if (!$("compose").classList.contains("hide")) { closeCompose(); return; }
+    if (typing && e.target !== $("q")) { e.target.blur(); return; }
     if (typing) { $("q").value = ""; $("q").blur(); }
     S.q = ""; S.search = null; S.filter = null; $("q").value = ""; renderStrip(); renderRows(); return;
   }
@@ -409,6 +846,13 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); if (rows.length) select(rows[Math.min(i + 1, rows.length - 1)], true); }
   else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); if (rows.length) select(rows[Math.max(i - 1, 0)], true); }
   else if (e.key === "Enter" && S.sel) toggle(S.sel);
+  else if (e.key === "c") { e.preventDefault(); openCompose(); }
+  else if (e.key === "r") {
+    const open = S.sel && S.open.has(S.sel) ? S.sel : [...S.open].pop();
+    if (open) { e.preventDefault(); const m = S.msgs.get(open); replyInThread(S.flat && m ? m.thread_id || m.id : open); }
+  }
+  else if (e.key === "t") { if (S.tab !== "msgs") setTab("msgs"); setFlat(!S.flat); }
+  else if (e.key === "g") setTab(S.tab === "grid" ? "msgs" : "grid");
   else if (e.key === "e") setTab(S.tab === "evts" ? "msgs" : "evts");
   else if (/^[1-9]$/.test(e.key)) { const a = S.agents[Number(e.key) - 1]; if (a) setFilter(a.id); }
 });
