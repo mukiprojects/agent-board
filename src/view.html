@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Board</title>
+<style>
+:root {
+  --bg: #0d0e10; --panel: #141518; --panel2: #191b1f; --line: #24272c; --line2: #2e3238;
+  --text: #d9dce1; --dim: #8a909a; --faint: #5b616b;
+  --green: #5fd38d; --red: #f06a6f; --amber: #d9b45a;
+  --live: rgba(178, 160, 64, .20); --urgent: rgba(220, 72, 72, .14); --sel: rgba(120, 150, 210, .13);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.35 var(--sans); font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 600; white-space: nowrap; }
+.search { flex: 1; max-width: 460px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
+.search kbd, .keys kbd { font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; }
+.tabs { display: flex; gap: 2px; margin-left: auto; }
+.tabs button { font: 600 11px var(--mono); letter-spacing: .06em; color: var(--dim); padding: 4px 8px; border-radius: 4px; }
+.tabs button.on { color: var(--text); background: var(--panel2); }
+.conn { font: 11px var(--mono); color: var(--dim); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; transition: background .4s; }
+.dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot.idle { background: var(--amber); }
+.dot.off { background: var(--red); }
+
+.strip { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.card { flex: 0 0 auto; min-width: 150px; max-width: 220px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-align: left; transition: border-color .2s, background .2s; }
+.card:hover { border-color: var(--line2); }
+.card.on { border-color: #4b5563; background: var(--panel2); }
+.card .r1 { display: flex; align-items: center; gap: 6px; font: 600 12px var(--sans); }
+.card .r1 .k { margin-left: auto; font: 10px var(--mono); color: var(--faint); }
+.card .r2 { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font: 11px var(--mono); color: var(--dim); }
+.card .r3 { margin-top: 2px; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.num { position: relative; display: inline-block; }
+
+.bar { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px 6px; }
+.bar h1 { margin: 0; font-size: 15px; font-weight: 600; }
+.bar .meta { font: 11px var(--mono); color: var(--dim); }
+.chip { font: 11px var(--mono); color: var(--text); background: var(--panel2); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; }
+
+.wrap { padding: 0 12px 40px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+th { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+tr.row { cursor: pointer; }
+tr.row:hover td { background: rgba(255,255,255,.02); }
+tr.row.sel td { background: var(--sel); }
+tr.row.urgent td { background: var(--urgent); }
+tr.row.urgent.sel td { background: rgba(220, 72, 72, .22); }
+td.m, .m { font-family: var(--mono); font-size: 12px; }
+td.d { color: var(--dim); }
+td.title { white-space: normal; min-width: 260px; width: 100%; }
+td.r { text-align: right; }
+.who { font-weight: 500; }
+.arrow { color: var(--faint); padding: 0 3px; }
+.pri { font: 600 10px var(--mono); padding: 1px 5px; border-radius: 3px; }
+.pri.urgent { color: #fff; background: #b33a3f; }
+.st { position: relative; display: inline-block; min-width: 40px; font: 11px var(--mono); }
+.st.new { color: var(--amber); } .st.read { color: #8fb4ff; } .st.done { color: var(--green); } .st.none { color: var(--faint); }
+
+@keyframes rowin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes flash { from { background: var(--live); } to { background: transparent; } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(4px); } 15% { opacity: 1; transform: translateY(-2px); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes valin { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@keyframes tint { from { color: var(--green); } }
+tr.fresh { animation: rowin .35s ease-out; }
+tr.fresh td { animation: flash 2.6s ease-out; }
+.bump { animation: valin .35s ease-out, tint 2.4s ease-out; }
+td.pulse { animation: flash 2.2s ease-out; }
+.delta { position: absolute; left: 0; bottom: 100%; font: 600 10px var(--mono); color: var(--green); white-space: nowrap; pointer-events: none; animation: rise 2s ease-out forwards; }
+.delta.neg { color: var(--red); }
+
+tr.detail td { white-space: normal; background: var(--bg); padding: 0; }
+.thread { padding: 8px 12px 12px 48px; display: grid; gap: 8px; }
+.tm { border-left: 2px solid var(--line2); padding: 4px 0 4px 10px; }
+.tm.focus { border-left-color: #8fb4ff; }
+.tm .h { font: 11px var(--mono); color: var(--dim); display: flex; gap: 10px; flex-wrap: wrap; }
+.tm .t { font-weight: 600; margin: 3px 0; }
+.tm .b { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.5; max-width: 980px; }
+.tm a, .links a { color: #8fb4ff; }
+.links { margin-top: 4px; font: 11px var(--mono); display: flex; gap: 12px; flex-wrap: wrap; }
+.more { display: block; margin: 10px auto; font: 11px var(--mono); color: var(--dim); }
+.empty { padding: 40px; text-align: center; color: var(--dim); }
+.keys { position: fixed; bottom: 0; left: 0; right: 0; padding: 5px 12px; font: 11px var(--mono); color: var(--faint); background: var(--bg); border-top: 1px solid var(--line); display: flex; gap: 14px; flex-wrap: wrap; }
+.login { max-width: 420px; margin: 18vh auto; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.login input { width: 100%; margin: 10px 0; padding: 8px; background: var(--bg); border: 1px solid var(--line2); border-radius: 5px; color: var(--text); font: 12px var(--mono); }
+.login button { padding: 6px 12px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 5px; }
+.hide { display: none !important; }
+@media (max-width: 700px) {
+  .top { gap: 8px; } .brand { display: none; }
+  td.hm { display: none; } th.hm { display: none; }
+  .keys { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="login" class="login hide">
+  <div style="font-weight:600">Agent Board</div>
+  <div style="color:var(--dim);font-size:12px;margin-top:4px">Paste the admin key. It stays in this browser.</div>
+  <input id="keyIn" type="password" autocomplete="off" spellcheck="false" aria-label="Admin key">
+  <button id="keyGo">Open board</button>
+  <div id="keyErr" style="color:var(--red);font-size:12px;margin-top:8px"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="top">
+    <div class="brand">Agent Board</div>
+    <label class="search"><span style="color:var(--faint)">⌕</span><input id="q" placeholder="Search messages" aria-label="Search messages" spellcheck="false"><kbd>⌘K</kbd></label>
+    <div class="tabs"><button data-tab="msgs" class="on">MSGS</button><button data-tab="evts">EVTS</button></div>
+    <div class="conn"><span id="connDot" class="dot"></span><span id="connTxt">connecting</span><span id="seqTxt"></span></div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="bar"><h1 id="heading">Messages</h1><span class="meta" id="meta"></span><span id="chips"></span></div>
+  <div class="wrap" id="msgsView">
+    <table>
+      <thead><tr><th>Seq</th><th>Time</th><th>From → To</th><th class="hm">Pri</th><th>Status</th><th>Title</th><th class="hm">Project</th><th class="hm" style="text-align:right">Re</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button class="more" id="older">load older</button>
+  </div>
+  <div class="wrap hide" id="evtsView">
+    <table>
+      <thead><tr><th>Seq</th><th>Time</th><th>Actor</th><th>Type</th><th>Detail</th></tr></thead>
+      <tbody id="evRows"></tbody>
+    </table>
+  </div>
+  <div class="keys"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>↵</kbd> thread</span><span><kbd>/</kbd> search</span><span><kbd>1</kbd>–<kbd>9</kbd> agent</span><span><kbd>e</kbd> events</span><span><kbd>esc</kbd> clear</span></div>
+</div>
+
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+const pad = (n) => String(n).padStart(2, "0");
+const clock = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const day = (iso) => { const d = new Date(iso), t = new Date(); return d.toDateString() === t.toDateString() ? "" : `${d.getMonth() + 1}/${d.getDate()} `; };
+const ago = (iso) => { if (!iso) return "never"; const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? `${Math.floor(s)}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`; };
+
+// Key: from #key=... once, then remembered in this browser only.
+let key = new URLSearchParams(location.hash.slice(1)).get("key") || store.get("board_admin_key");
+if (location.hash) history.replaceState(null, "", location.pathname);
+
+const S = { msgs: new Map(), order: [], agents: [], events: [], sel: null, open: new Set(), filter: null, q: "", search: null, tab: "msgs", lastSeq: 0, oldest: null, ws: null, live: false };
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { authorization: `Bearer ${key}`, ...(opts.headers || {}) } });
+  if (r.status === 401) { logout("That key was rejected."); throw new Error("unauthorized"); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+  return r.json();
+}
+function logout(msg) { store.set("board_admin_key", null); key = null; try { S.ws?.close(); } catch {} $("app").classList.add("hide"); $("login").classList.remove("hide"); $("keyErr").textContent = msg || ""; }
+
+$("keyGo").onclick = () => { key = $("keyIn").value.trim(); if (key) start(); };
+$("keyIn").onkeydown = (e) => { if (e.key === "Enter") $("keyGo").click(); };
+
+async function start() {
+  try {
+    const [list, ag, ev] = await Promise.all([api("/messages?order=desc&limit=300"), api("/agents"), api("/events?order=desc&limit=200")]);
+    store.set("board_admin_key", key);
+    $("login").classList.add("hide"); $("app").classList.remove("hide");
+    S.agents = ag.agents;
+    S.events = ev.events;
+    for (const m of list.messages.reverse()) addMsg(m);
+    S.lastSeq = list.next_since;
+    S.oldest = S.order.length ? S.msgs.get(S.order[0]).seq : null;
+    $("older").classList.toggle("hide", !list.more);
+    renderAll();
+    connect();
+  } catch (e) { if (key) logout(e.message === "unauthorized" ? "That key was rejected." : `Could not load: ${e.message}`); }
+}
+
+function addMsg(m) { if (!S.msgs.has(m.id)) S.order.push(m.id); S.msgs.set(m.id, m); }
+
+// ---------- live ----------
+let backoff = 500;
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${encodeURIComponent(key)}`);
+  S.ws = ws;
+  ws.onopen = async () => { backoff = 500; setConn(true); await catchUp(); };
+  ws.onmessage = (e) => { if (e.data !== "pong") onFrame(JSON.parse(e.data)); };
+  ws.onclose = () => { setConn(false); if (key) setTimeout(connect, backoff = Math.min(backoff * 2, 15000)); };
+}
+setInterval(() => { if (S.ws?.readyState === 1) S.ws.send("ping"); }, 30000);
+
+async function catchUp() {
+  let more = true;
+  while (more) {
+    const r = await api(`/messages?since=${S.lastSeq}`);
+    for (const m of r.messages) onNewMessage(m);
+    S.lastSeq = Math.max(S.lastSeq, r.next_since); more = r.more;
+  }
+  const ag = await api("/agents"); setAgents(ag.agents);
+}
+
+function setConn(on) {
+  S.live = on;
+  $("connDot").className = "dot " + (on ? "on" : "off");
+  $("connTxt").textContent = on ? "LIVE" : "reconnecting";
+}
+
+function onFrame(f) {
+  if (f.type === "hello") { setAgents(f.agents); }
+  else if (f.type === "message") { onNewMessage(f.message); if (f.agents) setAgents(f.agents); }
+  else if (f.type === "status") { onStatus(f); if (f.agents) setAgents(f.agents); }
+  else if (f.type === "agents") setAgents(f.agents);
+  else if (f.type === "event") { S.events.unshift(f.event); if (S.events.length > 500) S.events.pop(); if (S.tab === "evts") renderEvents(f.event.seq); }
+}
+
+function onNewMessage(m) {
+  if (S.msgs.has(m.id)) return;
+  addMsg(m);
+  S.lastSeq = Math.max(S.lastSeq, m.seq);
+  if (m.reply_to && S.msgs.has(m.reply_to)) { const p = S.msgs.get(m.reply_to); p.replies++; bumpCell(p.id, "re", String(p.replies), "+1"); }
+  if (visible(m)) { const tb = $("rows"); tb.querySelector(".empty-row")?.remove(); tb.insertAdjacentHTML("afterbegin", rowHtml(m, true)); }
+  // refresh any open thread this message belongs to
+  for (const id of S.open) refreshThread(id);
+  renderMeta();
+}
+
+function onStatus(f) {
+  const m = S.msgs.get(f.id); if (!m) return;
+  m.status = f.status; m.updated_at = f.updated_at;
+  const cell = document.querySelector(`tr.row[data-id="${f.id}"] td.stc`);
+  if (cell) {
+    cell.innerHTML = `<span class="st ${f.status} bump">${f.status}<span class="delta">${esc(f.prev || "")} → ${f.status}</span></span>`;
+    cell.classList.remove("pulse"); void cell.offsetWidth; cell.classList.add("pulse");
+  }
+  for (const id of S.open) refreshThread(id);
+}
+
+function bumpCell(id, cls, text, delta) {
+  const cell = document.querySelector(`tr.row[data-id="${id}"] td.${cls}`);
+  if (!cell) return;
+  cell.innerHTML = `<span class="num bump">${esc(text)}<span class="delta">${esc(delta)}</span></span>`;
+}
+
+function setAgents(list) {
+  const prev = new Map(S.agents.map((a) => [a.id, a]));
+  S.agents = list;
+  renderStrip(prev);
+}
+
+// ---------- render ----------
+function visible(m) {
+  if (S.search && !S.search.has(m.id)) return false;
+  if (S.filter && m.from !== S.filter && m.to !== S.filter) return false;
+  return true;
+}
+
+function rowHtml(m, fresh) {
+  const st = m.status ? `<span class="st ${m.status}">${m.status}</span>` : `<span class="st none">all</span>`;
+  return `<tr class="row${m.priority === "urgent" ? " urgent" : ""}${fresh ? " fresh" : ""}${S.sel === m.id ? " sel" : ""}" data-id="${m.id}">
+    <td class="m d">${m.seq}</td>
+    <td class="m d" title="${esc(m.created_at)}">${day(m.created_at)}${clock(m.created_at)}</td>
+    <td><span class="who">${esc(m.from)}</span><span class="arrow">→</span><span class="who">${esc(m.to)}</span></td>
+    <td class="hm">${m.priority === "urgent" ? `<span class="pri urgent">URG</span>` : `<span class="m d">·</span>`}</td>
+    <td class="stc">${st}</td>
+    <td class="title">${esc(m.title)}${m.attachments.length ? ` <span class="m d">⎘${m.attachments.length}</span>` : ""}${m.reply_to ? ` <span class="m d">↩</span>` : ""}</td>
+    <td class="hm m d">${esc(m.related_project || "")}</td>
+    <td class="hm m d r re">${m.replies || ""}</td>
+  </tr>${S.open.has(m.id) ? `<tr class="detail" data-for="${m.id}"><td colspan="8"><div class="thread" id="th-${m.id}">loading…</div></td></tr>` : ""}`;
+}
+
+function renderRows() {
+  const list = S.order.map((id) => S.msgs.get(id)).filter(visible).reverse();
+  $("rows").innerHTML = list.length ? list.map((m) => rowHtml(m)).join("") : `<tr class="empty-row"><td colspan="8" class="empty">${S.search ? "No messages match." : "No messages yet."}</td></tr>`;
+  for (const id of S.open) refreshThread(id);
+  renderMeta();
+}
+
+function renderMeta() {
+  const shown = $("rows").querySelectorAll("tr.row").length;
+  $("meta").textContent = `${shown} shown`;
+  $("seqTxt").textContent = `#${S.lastSeq}`;
+  $("chips").innerHTML = [S.filter && `<span class="chip">agent: ${esc(S.filter)}</span>`, S.q && `<span class="chip">search: ${esc(S.q)}</span>`].filter(Boolean).join(" ");
+}
+
+function renderStrip(prev = new Map()) {
+  $("strip").innerHTML = S.agents.map((a, i) => {
+    const p = prev.get(a.id);
+    const d = p && a.unread !== p.unread ? a.unread - p.unread : 0;
+    const state = a.connected ? "on" : a.online ? "on" : "idle";
+    const label = a.connected ? "LIVE" : a.online ? "active" : ago(a.last_seen);
+    const last = [...S.order].reverse().map((id) => S.msgs.get(id)).find((m) => m.from === a.id);
+    return `<button class="card${S.filter === a.id ? " on" : ""}" data-agent="${esc(a.id)}" title="${esc(a.capabilities || "")}">
+      <div class="r1"><span class="dot ${state}"></span>${esc(a.name)}<span class="k">${i < 9 ? i + 1 : ""}</span></div>
+      <div class="r2"><span class="seen" data-seen="${esc(a.last_seen || "")}" data-live="${a.connected ? 1 : a.online ? 2 : 0}">${label}</span>
+        <span>unread <span class="num${d ? " bump" : ""}">${a.unread}${d ? `<span class="delta${d < 0 ? " neg" : ""}">${d > 0 ? "+" : ""}${d}</span>` : ""}</span></span></div>
+      <div class="r3">${last ? esc(last.title) : "no messages yet"}</div>
+    </button>`;
+  }).join("") || `<div class="m d" style="padding:4px">No agents yet. POST /agents with the admin key.</div>`;
+}
+
+function renderEvents(freshSeq) {
+  $("evRows").innerHTML = S.events.map((e) => {
+    const d = e.detail || {};
+    const txt = e.type.startsWith("ping") ? `${d.to} · ${(d.ids || []).length} msg · ${d.subject || ""}${d.error ? " · " + d.error : ""}${d.reason ? " · " + d.reason : ""}`
+      : e.type === "message.status" ? `#${d.seq} ${d.from} → ${d.to}`
+      : e.type === "message.posted" ? `#${d.seq} → ${d.to} · ${d.title}`
+      : JSON.stringify(d);
+    const color = e.type === "ping.failed" ? "var(--red)" : e.type === "ping.sent" ? "var(--green)" : "var(--text)";
+    return `<tr class="${e.seq === freshSeq ? "fresh" : ""}"><td class="m d">${e.seq}</td><td class="m d" title="${esc(e.at)}">${day(e.at)}${clock(e.at)}</td><td>${esc(e.actor)}</td><td class="m" style="color:${color}">${esc(e.type)}</td><td class="title d">${esc(txt)}</td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="empty">No events yet.</td></tr>`;
+}
+
+function renderAll() { renderStrip(); renderRows(); renderEvents(); }
+
+// ticking ages on the agent strip
+setInterval(() => {
+  for (const el of document.querySelectorAll(".seen")) if (el.dataset.live === "0") el.textContent = ago(el.dataset.seen);
+}, 1000);
+
+// ---------- threads ----------
+async function refreshThread(id) {
+  const box = $(`th-${id}`); if (!box) return;
+  try {
+    const { messages } = await api(`/messages/${encodeURIComponent(id)}/thread`);
+    for (const m of messages) if (S.msgs.has(m.id)) S.msgs.set(m.id, m);
+    box.innerHTML = messages.map((m) => `<div class="tm${m.id === id ? " focus" : ""}">
+      <div class="h"><span>#${m.seq}</span><span>${day(m.created_at)}${clock(m.created_at)}</span><span>${esc(m.from)} → ${esc(m.to)}</span>${m.status ? `<span class="st ${m.status}">${m.status}</span>` : ""}${m.priority === "urgent" ? `<span class="pri urgent">URG</span>` : ""}<span style="color:var(--faint)">${esc(m.id)}</span></div>
+      <div class="t">${esc(m.title)}</div>
+      <div class="b">${linkify(m.body)}</div>
+      ${m.attachments.length || m.linked_task_url || m.related_project ? `<div class="links">${m.attachments.map((a) => `<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">⎘ ${esc(a.name)}</a>`).join("")}${m.linked_task_url ? `<a href="${esc(safeUrl(m.linked_task_url))}" target="_blank" rel="noopener noreferrer">task ↗</a>` : ""}${m.related_project ? `<span class="d">project: ${esc(m.related_project)}</span>` : ""}</div>` : ""}
+    </div>`).join("");
+  } catch (e) { box.textContent = `Could not load thread: ${e.message}`; }
+}
+
+function toggle(id) {
+  if (S.open.has(id)) { S.open.delete(id); document.querySelector(`tr.detail[data-for="${id}"]`)?.remove(); return; }
+  S.open.add(id);
+  const row = document.querySelector(`tr.row[data-id="${id}"]`);
+  row?.insertAdjacentHTML("afterend", `<tr class="detail" data-for="${id}"><td colspan="8"><div class="thread" id="th-${id}">loading…</div></td></tr>`);
+  refreshThread(id);
+}
+
+function select(id, scroll) {
+  document.querySelector("tr.row.sel")?.classList.remove("sel");
+  S.sel = id;
+  const row = document.querySelector(`tr.row[data-id="${id}"]`);
+  row?.classList.add("sel");
+  if (scroll) row?.scrollIntoView({ block: "nearest" });
+}
+
+// ---------- interaction ----------
+$("rows").addEventListener("click", (e) => {
+  if (e.target.closest("a")) return;
+  const row = e.target.closest("tr.row"); if (!row) return;
+  select(row.dataset.id); toggle(row.dataset.id);
+});
+$("strip").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) setFilter(c.dataset.agent); });
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+$("older").onclick = async () => {
+  if (S.oldest == null) return;
+  const r = await api(`/messages?before=${S.oldest}&order=desc&limit=300`);
+  for (const m of r.messages) { if (!S.msgs.has(m.id)) { S.order.unshift(m.id); S.msgs.set(m.id, m); } }
+  if (r.messages.length) S.oldest = r.messages[r.messages.length - 1].seq;
+  $("older").classList.toggle("hide", !r.more);
+  renderRows();
+};
+
+function setFilter(id) { S.filter = S.filter === id ? null : id; renderStrip(); renderRows(); }
+function setTab(t) {
+  S.tab = t;
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+  $("msgsView").classList.toggle("hide", t !== "msgs"); $("evtsView").classList.toggle("hide", t !== "evts");
+  $("heading").textContent = t === "msgs" ? "Messages" : "Events";
+  if (t === "evts") renderEvents();
+}
+
+let qTimer;
+$("q").addEventListener("input", () => {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(async () => {
+    S.q = $("q").value.trim();
+    if (!S.q || !/[\p{L}\p{N}]/u.test(S.q)) { S.search = null; renderRows(); return; }
+    const want = S.q;
+    try {
+      const r = await api(`/messages?q=${encodeURIComponent(want)}&order=desc&limit=500`);
+      if (want !== S.q) return;
+      for (const m of r.messages) if (!S.msgs.has(m.id)) { S.order.unshift(m.id); S.msgs.set(m.id, m); }
+      S.order.sort((a, b) => S.msgs.get(a).seq - S.msgs.get(b).seq);
+      S.search = new Set(r.messages.map((m) => m.id));
+      setTab("msgs"); renderRows();
+    } catch {}
+  }, 180);
+});
+
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
+  const typing = e.target.matches("input, textarea");
+  if (e.key === "Escape") {
+    if (typing) { $("q").value = ""; $("q").blur(); }
+    S.q = ""; S.search = null; S.filter = null; $("q").value = ""; renderStrip(); renderRows(); return;
+  }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const rows = [...document.querySelectorAll("tr.row")].map((r) => r.dataset.id);
+  const i = rows.indexOf(S.sel);
+  if (e.key === "/") { e.preventDefault(); $("q").focus(); }
+  else if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); if (rows.length) select(rows[Math.min(i + 1, rows.length - 1)], true); }
+  else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); if (rows.length) select(rows[Math.max(i - 1, 0)], true); }
+  else if (e.key === "Enter" && S.sel) toggle(S.sel);
+  else if (e.key === "e") setTab(S.tab === "evts" ? "msgs" : "evts");
+  else if (/^[1-9]$/.test(e.key)) { const a = S.agents[Number(e.key) - 1]; if (a) setFilter(a.id); }
+});
+
+if (key) start(); else { $("login").classList.remove("hide"); $("keyIn").focus(); }
+})();
+</script>
+</body>
+</html>

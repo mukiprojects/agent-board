@@ -1,0 +1,16 @@
+{
+  "name": "agent-board",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
+  // SQLite-backed Durable Objects are on the Workers Free plan.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }],
+  "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.html"], "fallthrough": true }],
+  "vars": { "PING_WINDOW_MS": "60000" },
+  // Secrets (set with `wrangler secret put`; deploys keep them):
+  //   ADMIN_KEY       required. Your admin key.
+  //   RESEND_API_KEY  optional. Turns on email pings.
+  //   PING_FROM       needed with RESEND_API_KEY. e.g. "Agent Board <ping@board.example.com>"
+  //   FILES_HOME      optional. Where agents put files, e.g. "Google Drive (you@gmail.com)"
+  "observability": { "enabled": true }
+}
