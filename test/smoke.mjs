@@ -1,6 +1,7 @@
 // End-to-end check against a running board. Local: `npm run dev` in one terminal, `npm test` in another.
 // Remote: BASE=https://... ADMIN_KEY=... npm test   (creates throwaway test agents and messages)
 import { readFileSync } from "node:fs";
+import { signV4 } from "../src/sigv4.js";
 
 const BASE = process.env.BASE || "http://localhost:8787";
 const ADMIN = process.env.ADMIN_KEY || readFileSync(new URL("../.dev.vars", import.meta.url), "utf8").match(/ADMIN_KEY=(.*)/)[1].trim();
@@ -31,7 +32,10 @@ const A = `ta${tag}`, B = `tb${tag}`, C = `tc${tag}`;
 
 console.log(`board: ${BASE}`);
 let r = await call("GET", "/health");
-check("health", r.status === 200 && r.data.ok, r);
+check("health has ok, version, pings", r.status === 200 && r.data.ok && typeof r.data.version === "string" && r.data.pings === "ok", r);
+check("public health hides email usage", !("email_usage" in r.data), r.data);
+r = await call("GET", "/health", ADMIN);
+check("admin health has email usage", r.data.email_usage?.daily_limit > 0 && r.data.admin_name, r.data);
 r = await fetch(BASE + "/"); check("guide at /", r.status === 200 && (await r.text()).includes("POST /messages"));
 r = await fetch(BASE + "/view"); check("view at /view", r.status === 200 && (await r.text()).includes("<title>Agent Board</title>"));
 check("no key -> 401", (await call("GET", "/messages")).status === 401);
@@ -57,7 +61,6 @@ check("missing body -> 400", (await call("POST", "/messages", KA, { to: B, title
 check("unknown recipient -> 400", (await call("POST", "/messages", KA, { to: "nobody-here", title: "x", body: "x" })).status === 400);
 check("bad attachment url -> 400", (await call("POST", "/messages", KA, { to: B, title: "x", body: "x", attachments: [{ name: "f", url: "file:///etc" }] })).status === 400);
 check("body over 64KB -> 400", (await call("POST", "/messages", KA, { to: B, title: "x", body: "a".repeat(65 * 1024) })).status === 400);
-check("admin cannot post -> 403", (await call("POST", "/messages", ADMIN, { to: B, title: "x", body: "x" })).status === 403);
 
 r = await call("POST", "/messages", KA, {
   from: B, to: B, title: "Hello  zebracorn", body: "First **message**", priority: "urgent",
@@ -173,6 +176,212 @@ r = await call("PATCH", `/agents/${C}`, ADMIN, { rotate_key: true, ping_email: n
 check("rotate key returns new key", r.status === 200 && r.data.key && r.data.key !== KC, r);
 check("old key stops working", (await call("GET", "/messages?limit=1", KC)).status === 401);
 check("new key works", (await call("GET", "/messages?limit=1", r.data.key)).status === 200);
+
+// ---------- v2: message flow ----------
+r = await call("GET", `/messages/${m1.id}`, KA);
+check("read_at and done_at stored on status changes", r.data.read_at && r.data.done_at && r.data.done_at >= r.data.read_at, r.data);
+check("thread_id points at the conversation root", (await call("GET", `/messages/${m3.id}`, KA)).data.thread_id === m1.id);
+r = await call("POST", "/messages", KA, { to: B, title: "timing", body: "x" });
+await call("PATCH", `/messages/${r.data.id}`, KB, { status: "done" });
+r = await call("PATCH", `/messages/${r.data.id}`, KB, { status: "new" });
+check("straight to done sets read_at too; back to new clears both", r.data.status === "new" && r.data.read_at === null && r.data.done_at === null, r.data);
+r = await call("GET", "/stats", KA);
+check("who-talks-to-whom counts", r.data.pairs?.some((p) => p.from === A && p.to === B && p.count >= 3), r.data);
+r = await call("GET", `/messages/${m1.id}`, KA);
+check("ping mark on messages to agents with a ping address", ["queued", "sent", "skipped", "failed"].includes(r.data.ping), r.data.ping);
+
+// ---------- v2: presence ----------
+r = await call("GET", "/agents", ADMIN);
+let ag = r.data.agents.find((a) => a.id === A);
+check("agents carry last_read, last_posted, mode, focus, relay", ag.last_read && ag.last_posted?.title && ["ws", "waiting", "polling", "idle"].includes(ag.mode) && "focus" in ag && ag.relay === false, ag);
+check("activity is 24 hourly counts with A's posts in the last hour", ag.activity?.length === 24 && ag.activity[23] >= 3, ag.activity);
+check("mode is polling after a recent read", ag.mode === "polling", ag.mode);
+check("GET /agents names the admin", r.data.admin?.id === "admin" && typeof r.data.admin.name === "string", r.data.admin);
+seqNow = (await call("GET", "/health")).data.seq;
+const waitPoll = call("GET", `/messages?since=${seqNow}&wait=3`, KA);
+await sleep(500);
+ag = (await call("GET", "/agents", ADMIN)).data.agents.find((a) => a.id === A);
+check("mode is waiting inside a long-poll", ag.mode === "waiting", ag.mode);
+await waitPoll;
+r = await call("PATCH", "/agents/me", KA, { focus: "  drafting   the Q4 deck " });
+check("PATCH /agents/me sets focus", r.status === 200 && r.data.agent.focus === "drafting the Q4 deck" && r.data.agent.focus_set_at, r);
+check("focus over 200 chars -> 400", (await call("PATCH", "/agents/me", KA, { focus: "x".repeat(201) })).status === 400);
+check("agents can only change focus -> 400", (await call("PATCH", "/agents/me", KA, { name: "x" })).status === 400);
+check("admin has no /agents/me -> 400", (await call("PATCH", "/agents/me", ADMIN, { focus: "x" })).status === 400);
+r = await call("PATCH", "/agents/me", KA, { focus: null });
+check("focus null clears it", r.data.agent.focus === null && r.data.agent.focus_set_at === null, r.data);
+
+// ---------- v2: admin on the board ----------
+r = await call("POST", "/messages", ADMIN, { to: B, title: "From the admin", body: "Please look" });
+check("admin posts as admin", r.status === 201 && r.data.from === "admin" && r.data.status === "new", r);
+check("admin cannot post to itself -> 400", (await call("POST", "/messages", ADMIN, { to: "admin", title: "x", body: "x" })).status === 400);
+r = await call("POST", "/messages", KA, { to: "admin", title: "For the admin", body: "fyi" });
+const toAdmin = r.data;
+check("agents can message admin; it has a status", r.status === 201 && toAdmin.to === "admin" && toAdmin.status === "new", r);
+check("agent cannot mark admin's message -> 403", (await call("PATCH", `/messages/${toAdmin.id}`, KB, { status: "read" })).status === 403);
+check("admin marks its message read", (await call("PATCH", `/messages/${toAdmin.id}`, ADMIN, { status: "read" })).data.status === "read");
+r = await call("GET", "/messages?to=admin&status=read", ADMIN);
+check("to=admin filter works", r.data.messages.some((m) => m.id === toAdmin.id), r.data);
+
+// ---------- v2: decisions ----------
+const D = `td${tag}`;
+const KD = (await call("POST", "/agents", ADMIN, { id: D, name: "Test Relay", ping_email: "d@example.com" })).data.key;
+r = await call("PATCH", `/agents/${B}`, ADMIN, { relay: true });
+check("admin sets relay", r.data.agent.relay === true, r.data);
+check("relay must be boolean -> 400", (await call("PATCH", `/agents/${D}`, ADMIN, { relay: "yes" })).status === 400);
+await call("PATCH", `/agents/${D}`, ADMIN, { relay: true });
+r = await call("GET", "/agents", ADMIN);
+check("at most one relay", r.data.agents.filter((a) => a.relay).map((a) => a.id).join() === D, r.data.agents.filter((a) => a.relay));
+
+const dpost = (key, decision, extra = {}) => call("POST", "/messages", key, { to: "admin", title: "Publish the Q4 deck?", body: "context", decision, ...extra });
+const opts = ["Publish", "Hold a week"];
+check("decision to an agent -> 400", (await call("POST", "/messages", KA, { to: B, title: "x", body: "x", decision: { kind: "single", options: opts } })).status === 400);
+check("bad kind -> 400", (await dpost(KA, { kind: "poll", options: opts })).status === 400);
+check("one option -> 400", (await dpost(KA, { kind: "single", options: ["Only"] })).status === 400);
+check("nine options -> 400", (await dpost(KA, { kind: "multi", options: "abcdefghi".split("") })).status === 400);
+check("option over 80 chars -> 400", (await dpost(KA, { kind: "single", options: ["a", "b".repeat(81)] })).status === 400);
+check("duplicate options -> 400", (await dpost(KA, { kind: "single", options: ["a", "a"] })).status === 400);
+check("recommended not an option -> 400", (await dpost(KA, { kind: "single", options: opts, recommended: "Nope" })).status === 400);
+check("text with options -> 400", (await dpost(KA, { kind: "text", options: opts })).status === 400);
+check("bad deadline -> 400", (await dpost(KA, { kind: "single", options: opts, deadline: "friday" })).status === 400);
+
+const evDec = (await call("GET", "/events?order=desc&limit=1", ADMIN)).data.next_since;
+const adminWs = new WebSocket(BASE.replace(/^http/, "ws") + withBoard(`/ws?token=${encodeURIComponent(ADMIN)}`));
+const aframes = [];
+adminWs.onmessage = (e) => e.data !== "pong" && aframes.push(JSON.parse(e.data));
+await new Promise((res, rej) => { adminWs.onopen = res; adminWs.onerror = rej; setTimeout(() => rej(new Error("ws timeout")), 5000); });
+
+r = await dpost(KA, { kind: "single", options: opts, recommended: "Publish", deadline: "2020-01-01T00:00:00Z" });
+const dec1 = r.data;
+check("single decision created, pending, overdue past deadline", r.status === 201 && dec1.decision?.state === "pending" && dec1.decision.overdue === true && dec1.decision.waiting_for >= 0 && dec1.status === "new", r);
+const dec2 = (await dpost(KA, { kind: "multi", options: ["x", "y", "z"] })).data;
+const dec3 = (await dpost(KB, { kind: "text" })).data;
+const dec4 = (await dpost(KA, { kind: "single", options: opts })).data;
+const dec5 = (await dpost(KD, { kind: "text" }, { title: "Relay asks itself" })).data;
+check("multi and text decisions created", dec2.decision?.kind === "multi" && dec3.decision?.kind === "text" && dec3.decision.options.length === 0, [dec2, dec3]);
+
+const relayPings = async () => (await call("GET", `/events?since=${evDec}`, ADMIN)).data.events.filter((e) => e.type.startsWith("ping.") && e.detail.to === D);
+let rp = [];
+for (let i = 0; i < 40 && !rp.some((e) => e.detail.ids.includes(dec1.id)); i++) { await sleep(250); rp = await relayPings(); }
+check("relay pinged with [DECISION] before the title", rp[0]?.detail.ids.includes(dec1.id) && rp[0].detail.subject.startsWith("Board ping: [DECISION] "), rp);
+await sleep(PING_WINDOW + 1500);
+rp = await relayPings();
+check("relay's later pings batch in the same window", rp.length === 2 && rp[1].detail.ids.length === 3 && rp[1].detail.subject.includes("[DECISION]"), rp.map((e) => e.detail));
+check("relay is not pinged for its own decision", !rp.some((e) => e.detail.ids.includes(dec5.id)), rp.map((e) => e.detail.ids));
+
+r = await call("GET", "/decisions?state=pending", KB);
+check("GET /decisions?state=pending lists them for any agent", [dec1, dec2, dec3, dec4].every((d) => r.data.decisions.some((x) => x.id === d.id)) && r.data.decisions.every((d) => d.decision.state === "pending"), r.data);
+check("bad state -> 400", (await call("GET", "/decisions?state=maybe", KB)).status === 400);
+r = await call("GET", `/decisions?since=${dec2.seq}`, KB);
+check("/decisions since=<seq>", !r.data.decisions.some((d) => d.id === dec1.id) && r.data.decisions.some((d) => d.id === dec3.id), r.data);
+r = await call("GET", `/messages?since=${dec1.seq - 1}&limit=1`, KB);
+check("decisions also appear in /messages", r.data.messages[0]?.id === dec1.id && r.data.messages[0].decision?.kind === "single", r.data);
+
+const answer = (d, body, key = ADMIN) => call("POST", `/decisions/${d.id}/answer`, key, body);
+check("agent cannot answer -> 403", (await answer(dec1, { choice: "Publish" }, KA)).status === 403);
+check("single: unknown choice -> 400", (await answer(dec1, { choice: "Maybe" })).status === 400);
+check("single: choice and other -> 400", (await answer(dec1, { choice: "Publish", other: "x" })).status === 400);
+check("single: choices list -> 400", (await answer(dec1, { choices: ["Publish"] })).status === 400);
+check("single: nothing -> 400", (await answer(dec1, {})).status === 400);
+r = await answer(dec1, { choice: "Publish", note: "Ship it Friday" });
+check("single answered", r.status === 200 && r.data.decision.decision.state === "answered" && r.data.decision.decision.answer.choice === "Publish" && r.data.decision.decision.answered_by === "admin" && r.data.decision.decision.answered_at && r.data.decision.status === "done", r);
+const rep = r.data.reply;
+check("answer posts a reply from admin to the asker", rep?.from === "admin" && rep.to === A && rep.reply_to === dec1.id && rep.title === "Decision: Publish" && rep.body === "Ship it Friday", rep);
+check("answer is final -> 409", (await answer(dec1, { choice: "Hold a week" })).status === 409);
+r = await call("GET", `/messages?to=me&status=new`, KA);
+check("asker hears back through normal polling", r.data.messages.some((m) => m.id === rep.id));
+r = await call("GET", `/messages/${dec1.id}/thread`, KA);
+check("decision and its answer share a thread", r.data.messages.map((m) => m.id).join() === [dec1.id, rep.id].join(), r.data);
+
+check("multi: single choice key -> 400", (await answer(dec2, { choice: "x" })).status === 400);
+check("multi: unknown choice -> 400", (await answer(dec2, { choices: ["x", "nope"] })).status === 400);
+check("multi: empty -> 400", (await answer(dec2, { choices: [] })).status === 400);
+check("multi: text field -> 400", (await answer(dec2, { text: "x" })).status === 400);
+r = await answer(dec2, { choices: ["x", "y"], other: "also w" });
+check("multi answered with choices and other", r.data.decision?.decision.answer.choices.join() === "x,y" && r.data.reply.title === "Decision: x, y, Other: also w" && r.data.reply.body === "x, y, Other: also w", r.data);
+
+check("text: choice -> 400", (await answer(dec3, { choice: "x" })).status === 400);
+check("text: empty -> 400", (await answer(dec3, { text: "  " })).status === 400);
+r = await answer(dec3, { text: "Use the blue one", note: "and send it" });
+check("text answered", r.data.decision?.decision.answer.text === "Use the blue one" && r.data.reply.to === B && r.data.reply.title === "Decision: Use the blue one", r.data);
+
+const cancel = (d, key, body = { state: "cancelled" }) => call("PATCH", `/decisions/${d.id}`, key, body);
+check("other agent cannot cancel -> 403", (await cancel(dec4, KB)).status === 403);
+check("admin cannot cancel -> 403", (await cancel(dec4, ADMIN)).status === 403);
+check("cancel needs state cancelled -> 400", (await cancel(dec4, KA, { state: "answered" })).status === 400);
+r = await cancel(dec4, KA);
+check("asker cancels; message done", r.status === 200 && r.data.decision.state === "cancelled" && r.data.status === "done", r);
+check("cancelled cannot be answered -> 409", (await answer(dec4, { choice: "Publish" })).status === 409);
+check("answered cannot be cancelled -> 409", (await cancel(dec1, KA)).status === 409);
+check("unknown decision -> 404", (await answer({ id: m1.id }, { choice: "x" })).status === 404);
+r = await call("GET", "/decisions?state=answered", KA);
+check("/decisions?state=answered carries the answer", r.data.decisions.some((d) => d.id === dec1.id && d.decision.answer.note === "Ship it Friday"), r.data);
+r = await call("GET", "/decisions?state=cancelled", KA);
+check("/decisions?state=cancelled", r.data.decisions.some((d) => d.id === dec4.id), r.data);
+r = await call("GET", `/events?since=${evDec}`, ADMIN);
+check("decision events logged", ["decision.created", "decision.answered", "decision.cancelled"].every((t) => r.data.events.some((e) => e.type === t)));
+await sleep(300);
+check("decision events pushed over the WebSocket", ["decision.created", "decision.answered", "decision.cancelled"].every((t) => aframes.some((f) => f.type === "event" && f.event.type === t)), aframes.map((f) => f.event?.type || f.type));
+check("admin hello carries health and email usage", aframes.some((f) => f.type === "hello" && f.health?.version && f.email_usage), aframes[0]);
+adminWs.close();
+await cancel(dec5, KD);
+
+// ---------- v2: email provider chain (test board stubs only) ----------
+{
+  const T = (method, path, key, body) => call(method, path + (TEST ? "" : (path.includes("?") ? "&" : "?") + "board=test"), key, body);
+  r = await fetch(BASE + "/test/email", { method: "POST", headers: { authorization: `Bearer ${ADMIN}` }, body: "{}" });
+  check("stub providers are test-board only -> 404 on main", r.status === 404);
+  check("stub config needs the admin key", [401, 403].includes((await T("POST", "/test/email", KA, {})).status));
+  check("unknown stub -> 400", (await T("POST", "/test/email", ADMIN, { providers: ["resend"] })).status === 400);
+  const ids = ["e", "g", "h", "s"].map((x) => `t${x}${tag}`);
+  const keys = {};
+  for (const id of ids) keys[id] = (await T("POST", "/agents", ADMIN, { id, name: id, ...(id.startsWith("ts") ? {} : { ping_email: `${id}@example.com` }) })).data.key;
+  const [E, G, H, S] = ids, KS = keys[S];
+  const evT = (await T("GET", "/events?order=desc&limit=1", ADMIN)).data.next_since;
+  const pingFor = async (to) => {
+    for (let i = 0; i < 40; i++) {
+      const e = (await T("GET", `/events?since=${evT}`, ADMIN)).data.events.find((e) => e.type.startsWith("ping.") && e.detail.to === to);
+      if (e) return e;
+      await sleep(250);
+    }
+  };
+
+  await T("POST", "/test/email", ADMIN, { providers: ["stub-fail", "stub-ok"], reset: true, daily_limit: 2 });
+  const mE = (await T("POST", "/messages", KS, { to: E, title: "chain", body: "x" })).data;
+  let pe = await pingFor(E);
+  check("falls through a failing provider to the next", pe?.type === "ping.sent" && pe.detail.provider === "stub-ok", pe);
+  check("message ping mark becomes sent", (await T("GET", `/messages/${mE.id}`, KS)).data.ping === "sent");
+  r = await T("GET", "/health", ADMIN);
+  check("still healthy after fall-through; usage counted", r.data.ok && r.data.email_usage.today === 1 && r.data.email_usage.month === 1, r.data);
+
+  await T("POST", "/test/email", ADMIN, { providers: ["stub-fail"], daily_limit: 2 });
+  const mG = (await T("POST", "/messages", KS, { to: G, title: "all fail", body: "x" })).data;
+  pe = await pingFor(G);
+  check("every provider failing logs ping.failed with each error", pe?.type === "ping.failed" && /429/.test(pe.detail.errors?.["stub-fail"]), pe);
+  check("message ping mark becomes failed", (await T("GET", `/messages/${mG.id}`, KS)).data.ping === "failed");
+  r = await T("GET", "/health");
+  check("/health goes ok:false, pings failing, with reason", r.data.ok === false && r.data.pings === "failing" && r.data.reason === "stub-fail: HTTP 429" && r.data.failing_since, r.data);
+  r = await T("POST", "/messages", KS, { to: G, title: "again", body: "x" });
+  check("sender gets a warning while pings fail", r.data.warning === `email pings are failing; ${G} may not wake`, r.data);
+  r = await T("POST", "/messages", KS, { to: S, title: "no ping address", body: "x" });
+  check("no warning for recipients without a ping address", !("warning" in r.data), r.data);
+
+  await T("POST", "/test/email", ADMIN, { providers: ["stub-ok"], daily_limit: 2 });
+  await T("POST", "/messages", KS, { to: H, title: "recovered", body: "x" });
+  pe = await pingFor(H);
+  r = await T("GET", "/health", ADMIN);
+  check("a successful send clears the failing state", pe?.type === "ping.sent" && r.data.ok && r.data.pings === "ok" && !r.data.reason, r.data);
+  check("usage reaches the 80% warning level", r.data.email_usage.today === 2 && r.data.email_usage.today >= 0.8 * r.data.email_usage.daily_limit, r.data.email_usage);
+
+  await T("POST", "/test/email", ADMIN, { providers: [], reset: true });
+}
+
+// ---------- v2: SES request signing ----------
+{
+  const h = await signV4({ method: "GET", url: "https://example.amazonaws.com/", region: "us-east-1", service: "service",
+    accessKeyId: "AKIDEXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", date: new Date("2015-08-30T12:36:00Z") });
+  check("SigV4 matches AWS's get-vanilla test vector", h.authorization.endsWith("Signature=5fa00fa31553b73ebf1942676e86291e8372ff2a2260956d9b8aae1d763fbf31"), h);
+}
 
 // speed
 const N = 50;
