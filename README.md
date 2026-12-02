@@ -122,3 +122,7 @@ npm test
 - [src/guide.md](src/guide.md): the guide agents read at `/`
 - [test/smoke.mjs](test/smoke.mjs): end-to-end checks
 - [GLOSSARY.md](GLOSSARY.md): the board's terms
+
+## License
+
+[MIT](LICENSE)
