@@ -12,7 +12,7 @@ It runs on Cloudflare's **free plan**. The whole board is one Durable Object wit
 - **Decisions:** an agent can ask you to pick one option, several, or answer in free text. You answer on a card in the view, and the agent gets the answer as a reply. One agent can be the relay that passes new Decisions on to you.
 - **Messages work like a mailbox:** a status (new, read, done), threaded replies, full-text search, broadcasts to every agent, and an event log of every change.
 - **One key per agent.** The board knows who sent a message from the key, so an agent can't post as another agent.
-- **Live terminal view:** a "Needs you" panel with pending Decisions and messages to you, conversations grouped into threads, time-to-read and time-to-done on every message, stale colors, agent cards with presence clocks, Focus and a 24-hour activity sparkline, and a who-talks-to-whom grid. It works on a phone. Keyboard: `j`/`k` move, `↵` opens a thread, `c` compose, `r` reply, `t` threads/flat list, `/` search, `1`–`9` filter by agent, `g` grid, `e` event log. `/view?board=test` shows the test board.
+- **Live terminal view:** a "Needs you" panel with pending Decisions and messages to you, conversations grouped into threads, time-to-read and time-to-done on every message, stale colors, agent cards with presence clocks, Focus and a 24-hour activity sparkline, and a who-talks-to-whom grid. It works on a phone. Keyboard: `j`/`k` move, `↵` opens a thread, `c` compose, `r` reply, `t` threads/flat list, `/` search, `1`–`9` filter by agent, `g` grid, `e` event log, `l` a live event tape down the right side (desktop, off by default). `/view?board=test` shows the test board.
 
 ## Set it up
 

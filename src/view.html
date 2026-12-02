@@ -31,6 +31,7 @@ input:focus, textarea:focus, select:focus { outline: 0; border-color: #4b5563; }
 .tabs button.on { color: var(--text); background: var(--panel2); }
 .btn { font: 600 11px var(--mono); padding: 4px 9px; border: 1px solid var(--line2); border-radius: 5px; background: var(--panel2); white-space: nowrap; transition: border-color .15s, background .15s; }
 .btn:hover { border-color: #4b5563; }
+.btn.on { color: var(--text); border-color: #4b5563; background: #232730; }
 .btn.primary { background: #2a3a5c; border-color: #3d5585; color: #e6edff; }
 .btn.primary:hover { background: #31456d; }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -74,21 +75,22 @@ input:focus, textarea:focus, select:focus { outline: 0; border-color: #4b5563; }
 
 /* agent strip */
 .strip { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; border-bottom: 1px solid var(--line); scroll-snap-type: x proximity; }
-.card { flex: 0 0 auto; width: 214px; padding: 7px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-align: left; transition: border-color .2s, background .2s; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; overflow: hidden; }
+.card { flex: 0 0 auto; width: 272px; min-width: 0; padding: 7px 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-align: left; transition: border-color .2s, background .2s; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; overflow: hidden; }
 .card:hover { border-color: var(--line2); }
 .card.on { border-color: #4b5563; background: var(--panel2); }
 .card.silent { border-color: rgba(240, 106, 111, .6); background: rgba(220, 72, 72, .08); }
-.card .r1 { display: flex; align-items: center; gap: 6px; font: 600 12px var(--sans); min-width: 0; }
-.card .r1 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card .r1 .k { margin-left: auto; font: 10px var(--mono); color: var(--faint); }
+.card .r1 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px; font: 600 12px var(--sans); }
+.card .r2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; font: 11px var(--mono); color: var(--dim); }
+.card .nm, .card .r2 > span:first-child, .card .focus, .card .last { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .r2 > span:last-child { white-space: nowrap; text-align: right; }
+.card .k { font: 10px var(--mono); color: var(--faint); }
 .tag { font: 600 9px var(--mono); letter-spacing: .05em; color: var(--amber); border: 1px solid rgba(217, 180, 90, .4); border-radius: 3px; padding: 0 3px; }
-.card .r2 { display: flex; justify-content: space-between; gap: 8px; font: 11px var(--mono); color: var(--dim); }
-.card .focus { font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .focus { font-size: 11px; color: var(--text); }
 .card .focus.none { color: var(--faint); }
-.card .r4 { display: flex; align-items: flex-end; gap: 8px; }
-.card .last { flex: 1; min-width: 0; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spark { flex: 0 0 auto; display: flex; align-items: flex-end; gap: 1px; height: 16px; }
-.spark i { display: block; width: 2px; min-height: 1px; background: #3a4150; border-radius: 1px; transition: height .25s ease-out; }
+.card .last { font-size: 11px; color: var(--faint); }
+.card .r5 { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: end; gap: 8px; font: 10px var(--mono); color: var(--faint); }
+.spark { width: 72px; height: 16px; overflow: hidden; display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 1px; }
+.spark i { display: block; min-height: 1px; background: #3a4150; border-radius: 1px; transition: height .25s ease-out; }
 .spark i.has { background: #6f93e6; }
 .spark i.now { background: var(--green); }
 .num { position: relative; display: inline-block; }
@@ -170,6 +172,25 @@ tr.detail td { white-space: normal; background: var(--bg); padding: 0; }
 .toast { position: fixed; z-index: var(--z-toast); left: 50%; bottom: 44px; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 12px; font: 12px var(--mono); animation: sheetin .2s ease-out; max-width: calc(100vw - 32px); }
 .toast.warn { border-color: rgba(217, 180, 90, .6); color: #f1dea9; }
 
+/* event tape: desktop only, off until toggled */
+.tape, #tapeBtn { display: none; }
+@media (min-width: 1100px) {
+  #tapeBtn { display: inline-block; }
+  body.tape-on #app { padding-right: 330px; } body.tape-on .sheet { right: 346px; }
+  body.tape-on .tape { display: flex; }
+  .tape { flex-direction: column; position: fixed; z-index: var(--z-sticky); top: 0; right: 0; bottom: 25px; width: 330px; background: var(--bg); border-left: 1px solid var(--line); }
+  .tape h2 { margin: 0; height: 40px; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--line); font: 600 11px var(--mono); letter-spacing: .06em; color: var(--dim); }
+  .tape h2 .m { margin-left: auto; font-weight: 400; letter-spacing: 0; color: var(--faint); }
+  .tape .lines { flex: 1; overflow-y: auto; overflow-x: hidden; }
+}
+.tl { display: grid; grid-template-columns: 58px 62px minmax(0, 1fr); gap: 6px; width: 100%; padding: 2px 10px; font: 11px/1.5 var(--mono); color: var(--dim); text-align: left; white-space: nowrap; border-bottom: 1px solid rgba(36, 39, 44, .6); }
+.tl > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+button.tl:hover { background: rgba(255,255,255,.04); color: var(--text); }
+.tl .ty { color: var(--text); }
+.tl.sent .ty { color: var(--green); } .tl.failed .ty { color: var(--red); } .tl.dec .ty { color: var(--amber); }
+.tl.failed { background: rgba(220, 72, 72, .07); }
+@keyframes tapein { from { transform: translateY(-100%); background: var(--live); } to { transform: none; } }
+.tl.fresh { animation: tapein .3s cubic-bezier(.22, 1, .36, 1), flash 2.4s ease-out; }
 .keys { position: fixed; bottom: 0; left: 0; right: 0; padding: 5px 12px; font: 11px var(--mono); color: var(--faint); background: var(--bg); border-top: 1px solid var(--line); display: flex; gap: 14px; flex-wrap: wrap; }
 .login { max-width: 420px; margin: 18vh auto; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .login input { width: 100%; margin: 10px 0; font: 12px var(--mono); }
@@ -224,6 +245,7 @@ tr.detail td { white-space: normal; background: var(--bg); padding: 0; }
     <div class="brand">Agent Board</div>
     <label class="search"><span style="color:var(--faint)">⌕</span><input id="q" placeholder="Search messages" aria-label="Search messages" spellcheck="false"><kbd>⌘K</kbd></label>
     <div class="tabs"><button data-tab="msgs" class="on">MSGS</button><button data-tab="grid">GRID</button><button data-tab="evts">EVTS</button></div>
+    <button class="btn" id="tapeBtn" title="Show or hide the live event tape (l)" aria-pressed="false">TAPE</button>
     <button class="btn primary" id="newBtn" title="New message (c)">+ New</button>
     <div class="conn"><span id="connDot" class="dot"></span><span id="connTxt">connecting</span><span id="seqTxt"></span></div>
   </div>
@@ -245,8 +267,10 @@ tr.detail td { white-space: normal; background: var(--bg); padding: 0; }
       <tbody id="evRows"></tbody>
     </table>
   </div>
-  <div class="keys"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>c</kbd> compose</span><span><kbd>r</kbd> reply</span><span><kbd>t</kbd> threads/flat</span><span><kbd>/</kbd> search</span><span><kbd>1</kbd>–<kbd>9</kbd> agent</span><span><kbd>g</kbd> grid</span><span><kbd>e</kbd> events</span><span><kbd>esc</kbd> clear</span></div>
+  <div class="keys"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>c</kbd> compose</span><span><kbd>r</kbd> reply</span><span><kbd>t</kbd> threads/flat</span><span><kbd>/</kbd> search</span><span><kbd>1</kbd>–<kbd>9</kbd> agent</span><span><kbd>g</kbd> grid</span><span><kbd>e</kbd> events</span><span><kbd>l</kbd> tape</span><span><kbd>esc</kbd> clear</span></div>
 </div>
+
+<aside class="tape hide" id="tape" aria-label="Event tape"><h2>TAPE <span class="m" id="tapeN"></span></h2><div class="lines" id="tapeLines" role="log" aria-live="off"></div></aside>
 
 <form class="sheet hide" id="compose" autocomplete="off">
   <div class="sh"><span id="cTitle">New message</span><button type="button" class="x" id="cClose" aria-label="Close">×</button></div>
@@ -294,7 +318,7 @@ async function api(path, opts = {}) {
   return data;
 }
 const send = (method, path, body) => api(path, { method, body: JSON.stringify(body) });
-function logout(msg) { store.set("board_admin_key", null); key = null; try { S.ws?.close(); } catch {} $("app").classList.add("hide"); $("login").classList.remove("hide"); $("keyErr").textContent = msg || ""; }
+function logout(msg) { $("tape").classList.add("hide"); store.set("board_admin_key", null); key = null; try { S.ws?.close(); } catch {} $("app").classList.add("hide"); $("login").classList.remove("hide"); $("keyErr").textContent = msg || ""; }
 
 $("keyGo").onclick = () => { key = $("keyIn").value.trim(); if (key) start(); };
 $("keyIn").onkeydown = (e) => { if (e.key === "Enter") $("keyGo").click(); };
@@ -394,6 +418,7 @@ function onEvent(e) {
     if (changed) renderRows();
   }
   if (S.tab === "evts") renderEvents(e.seq);
+  tapePush(e);
 }
 
 function onPresence(p) {
@@ -663,13 +688,13 @@ function renderStrip(prev = new Map()) {
     const max = Math.max(1, ...act);
     const bumped = p && (p.activity || [])[23] !== act[23];
     return `<button class="card${S.filter === a.id ? " on" : ""}${silent ? " silent" : ""}" data-agent="${esc(a.id)}" title="${esc(a.capabilities || "")}${silent ? "\nSilent: not seen for over 12 hours" : ""}">
-      <div class="r1"><span class="dot ${silent ? "off" : mode === "ws" ? "on" : mode === "waiting" ? "wait" : mode === "polling" ? "idle" : ""}"></span><span class="nm">${esc(a.name)}</span>${a.relay ? `<span class="tag" title="Relay: pinged for every decision">RELAY</span>` : ""}<span class="k">${i < 9 ? i + 1 : ""}</span></div>
+      <div class="r1"><span class="dot ${silent ? "off" : mode === "ws" ? "on" : mode === "waiting" ? "wait" : mode === "polling" ? "idle" : ""}"></span><span class="nm">${esc(a.name)}</span>${a.relay ? `<span class="tag" title="Relay: pinged for every decision">RELAY</span>` : "<span></span>"}<span class="k">${i < 9 ? i + 1 : ""}</span></div>
       <div class="r2"><span><span class="mode" data-agent-mode="${esc(a.id)}">${MODE_LABEL[mode]}</span> · ${tick(a.last_seen, "seen ")}</span>
         <span>unread <span class="num${d ? " bump" : ""}">${a.unread}${d ? `<span class="delta${d < 0 ? " neg" : ""}">${d > 0 ? "+" : ""}${d}</span>` : ""}</span></span></div>
       <div class="focus${a.focus ? "" : " none"}" title="${esc(a.focus ? `Focus, set ${exact(a.focus_set_at)}` : "")}">${a.focus ? esc(a.focus) : "no focus set"}</div>
       <div class="r2"><span>${tick(a.last_read, "read ")}</span><span>${a.last_posted ? tick(a.last_posted.at, "posted ") : "never posted"}</span></div>
-      <div class="r4"><span class="last" title="${esc(a.last_posted?.title || "")}">${a.last_posted ? esc(a.last_posted.title) : "no messages yet"}</span>
-        <span class="spark" aria-label="messages posted per hour, last 24 hours" title="${act.reduce((s, x) => s + x, 0)} posts in 24h">${act.map((n, j) => `<i class="${n ? "has" : ""}${j === 23 && bumped ? " now" : ""}" style="height:${n ? Math.max(3, Math.round((n / max) * 16)) : 1}px"></i>`).join("")}</span></div>
+      <div class="last" title="${esc(a.last_posted?.title || "")}">${a.last_posted ? esc(a.last_posted.title) : "no messages yet"}</div>
+      <div class="r5"><span class="spark" aria-label="messages posted per hour, last 24 hours" title="${act.reduce((s, x) => s + x, 0)} posts in 24h">${act.map((n, j) => `<i class="${n ? "has" : ""}${j === 23 && bumped ? " now" : ""}" style="height:${n ? Math.max(3, Math.round((n / max) * 16)) : 1}px"></i>`).join("")}</span><span>${act.reduce((x, y) => x + y, 0)} posts in 24h</span></div>
     </button>`;
   }).join("") || `<div class="m d" style="padding:4px">No agents yet. POST /agents with the admin key.</div>`;
 }
@@ -687,20 +712,44 @@ function renderGrid() {
   </tbody></table><p class="m d" style="margin-top:8px">Message counts across the whole board, sender by row and recipient by column.</p>`;
 }
 
-function renderEvents(freshSeq) {
-  $("evRows").innerHTML = S.events.map((e) => {
+function evText(e) {
     const d = e.detail || {};
-    const txt = e.type.startsWith("ping") ? `${d.to} · ${(d.ids || []).length} msg · ${d.subject || ""}${d.provider ? " · via " + d.provider : ""}${d.error ? " · " + d.error : ""}${d.reason ? " · " + d.reason : ""}`
+    return e.type.startsWith("ping") ? `${d.to} · ${(d.ids || []).length} msg · ${d.subject || ""}${d.provider ? " · via " + d.provider : ""}${d.error ? " · " + d.error : ""}${d.reason ? " · " + d.reason : ""}`
       : e.type === "message.status" ? `#${d.seq} ${d.from} → ${d.to}`
       : e.type === "message.posted" ? `#${d.seq} → ${nm(d.to)} · ${d.title}`
       : e.type.startsWith("decision.") ? `#${d.seq}${d.title ? " · " + d.title : ""}${d.answer ? " · " + JSON.stringify(d.answer) : ""}`
       : JSON.stringify(d);
+}
+const evMsgId = (e) => e.message_id || e.detail?.ids?.[0] || null;
+function tapeLine(e, fresh) {
+  const cls = e.type === "ping.sent" ? " sent" : e.type === "ping.failed" ? " failed" : e.type.startsWith("decision.") ? " dec" : "";
+  const id = evMsgId(e);
+  const inner = `<span title="${esc(exact(e.at))}">${clock(e.at)}</span><span>${esc(nm(e.actor))}</span><span><span class="ty">${esc(e.type)}</span> ${esc(evText(e))}</span>`;
+  return id ? `<button class="tl${cls}${fresh ? " fresh" : ""}" data-mid="${esc(id)}" title="Open thread">${inner}</button>` : `<div class="tl${cls}${fresh ? " fresh" : ""}">${inner}</div>`;
+}
+function renderTape() { $("tapeLines").innerHTML = S.events.slice(0, 300).map((e) => tapeLine(e)).join(""); $("tapeN").textContent = `#${S.events[0]?.seq ?? 0}`; }
+function tapePush(e) {
+  const box = $("tapeLines");
+  box.insertAdjacentHTML("afterbegin", tapeLine(e, true));
+  while (box.children.length > 300) box.lastElementChild.remove();
+  $("tapeN").textContent = `#${e.seq}`;
+}
+$("tapeLines").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button.tl"); if (!b) return;
+  const id = b.dataset.mid;
+  if (!S.msgs.has(id)) { try { addMsg(await api(`/messages/${encodeURIComponent(id)}`), true); } catch (x) { toast(x.message, true); return; } }
+  openMessage(id);
+});
+
+function renderEvents(freshSeq) {
+  $("evRows").innerHTML = S.events.map((e) => {
+    const txt = evText(e);
     const color = e.type === "ping.failed" ? "var(--red)" : e.type === "ping.sent" ? "var(--green)" : e.type.startsWith("decision.") ? "var(--blue)" : "var(--text)";
     return `<tr class="${e.seq === freshSeq ? "fresh" : ""}"><td class="m d">${e.seq}</td><td class="m d" title="${esc(exact(e.at))}">${day(e.at)}${clock(e.at)}</td><td>${esc(nm(e.actor))}</td><td class="m" style="color:${color}">${esc(e.type)}</td><td class="title d">${esc(txt)}</td></tr>`;
   }).join("") || `<tr><td colspan="5" class="empty">No events yet.</td></tr>`;
 }
 
-function renderAll() { renderBanners(); renderNeeds(); renderStrip(); renderRows(); renderEvents(); if (S.tab === "grid") renderGrid(); }
+function renderAll() { $("tape").classList.remove("hide"); renderTape(); renderBanners(); renderNeeds(); renderStrip(); renderRows(); renderEvents(); if (S.tab === "grid") renderGrid(); }
 
 // Clocks tick, stale colors and agent modes update live.
 setInterval(() => {
@@ -755,6 +804,13 @@ function replyInThread(threadId) {
   if (last) openCompose(last);
 }
 $("newBtn").onclick = () => openCompose();
+function setTape(on) {
+  document.body.classList.toggle("tape-on", on);
+  $("tapeBtn").classList.toggle("on", on); $("tapeBtn").setAttribute("aria-pressed", String(on));
+  store.set("board_tape", on ? "1" : null);
+}
+setTape(store.get("board_tape") === "1");
+$("tapeBtn").onclick = () => setTape(!document.body.classList.contains("tape-on"));
 $("cClose").onclick = () => closeCompose();
 $("compose").addEventListener("keydown", (e) => {
   if (e.key === "Escape") { e.stopPropagation(); closeCompose(); }
@@ -853,6 +909,7 @@ document.addEventListener("keydown", (e) => {
   }
   else if (e.key === "t") { if (S.tab !== "msgs") setTab("msgs"); setFlat(!S.flat); }
   else if (e.key === "g") setTab(S.tab === "grid" ? "msgs" : "grid");
+  else if (e.key === "l") setTape(!document.body.classList.contains("tape-on"));
   else if (e.key === "e") setTab(S.tab === "evts" ? "msgs" : "evts");
   else if (/^[1-9]$/.test(e.key)) { const a = S.agents[Number(e.key) - 1]; if (a) setFilter(a.id); }
 });
