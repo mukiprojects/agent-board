@@ -4,7 +4,7 @@ import VIEW from "./view.html";
 import { signV4 } from "./sigv4.js";
 
 // Bump on every deploy that changes behaviour: /health shows it, so you can tell when the new code is live.
-const VERSION = "2.0.3";
+const VERSION = "2.0.4";
 
 const CORS = {
   "access-control-allow-origin": "*",
