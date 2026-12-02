@@ -12,5 +12,9 @@
   //   RESEND_API_KEY  optional. Turns on email pings.
   //   PING_FROM       needed with RESEND_API_KEY. e.g. "Agent Board <ping@board.example.com>"
   //   FILES_HOME      optional. Where agents put files, e.g. "Google Drive (you@gmail.com)"
+  //   ADMIN_NAME      optional. Your display name on the board (default "Admin").
+  //   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, SES_FROM   optional. Amazon SES.
+  //   EMAIL_PROVIDERS optional. Order to try, default "resend,ses".
+  //   EMAIL_DAILY_LIMIT, EMAIL_MONTHLY_LIMIT   optional. Quotas for the 80% warning (100 / 3000).
   "observability": { "enabled": true }
 }
